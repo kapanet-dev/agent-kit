@@ -30,7 +30,8 @@ class SetupTests(unittest.TestCase):
             root = Path(folder)
             with patch.object(ENGINE, 'HOME', root), patch.dict(os.environ, {
                 name: str(root / name) for name in ('AGENT_KIT_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR')
-            }), patch.object(ENGINE, 'command') as run:
+            }), patch.object(ENGINE, 'resolve_executable', side_effect=lambda name: name + '.exe'), \
+                    patch.object(ENGINE, 'command') as run:
                 for host, expected in [('claude', 'claude plugin install'), ('codex', 'codex plugin add')]:
                     with self.subTest(host=host):
                         result, output, errors = self.invoke('--host', host, '--tool', 'tokeneconomizer',
@@ -62,6 +63,7 @@ class SetupTests(unittest.TestCase):
         responses = ['{"installed":[],"available":[{"pluginId":"tokeneconomizer@tokeneconomizer"}]}',
                      '{"marketplaces":[]}', None, None, None, '{"installed":[{"pluginId":"tokeneconomizer@tokeneconomizer"}]}']
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'AGENT_KIT_HOME': folder}), \
+                patch.object(ENGINE, 'resolve_executable', return_value='codex.exe'), \
                 patch.object(ENGINE, 'command', side_effect=responses) as run:
             result, _, errors = self.invoke('--host', 'codex', '--tool', 'tokeneconomizer', '--apply')
             self.assertEqual(result, 0, errors)
