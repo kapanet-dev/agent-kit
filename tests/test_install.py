@@ -105,3 +105,41 @@ function New-Item {
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(b'Conflict:', result.stdout + result.stderr)
             self.assertEqual(list(item.iterdir()), [])
+
+    def assert_full_copy_after_failure(self, command, env, dest, retry):
+        failed = subprocess.run(command, cwd=ROOT, env=env, capture_output=True)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn(b'Install failed', failed.stdout + failed.stderr)
+        self.assertFalse(any(dest.glob('*/SKILL.md')), 'Partial file was published')
+        subprocess.run(retry, cwd=ROOT, capture_output=True, check=True)
+        for expected in SKILLS:
+            self.assertEqual((dest / expected.parent.name / expected.name).read_bytes(), expected.read_bytes())
+
+    @unittest.skipUnless(BASH and os.name != 'nt', 'Requires Unix Bash')
+    def test_bash_partial_copy_then_retry(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            cp = folder / 'cp'
+            cp.write_text('#!/bin/sh\nprintf prefix > "$3"\nexit 9\n', encoding='utf-8')
+            cp.chmod(0o755)
+            dest = folder / 'skills'
+            command = [BASH, 'install/link-skills.sh', '--dest', str(dest), '--apply']
+            env = dict(os.environ, PATH=f'{folder}{os.pathsep}{os.environ["PATH"]}')
+            self.assert_full_copy_after_failure(command, env, dest, command)
+
+    @unittest.skipUnless(POWERSHELL, 'Windows PowerShell is not available')
+    def test_powershell_partial_copy_then_retry(self):
+        with tempfile.TemporaryDirectory() as work:
+            dest = Path(work) / 'skills'
+            env = dict(os.environ, SKILLS_DEST=str(dest))
+            wrapper = """
+function Copy-Item {
+    param($LiteralPath, $Destination)
+    [IO.File]::WriteAllText($Destination, 'prefix')
+    throw 'Fixture: copy interrupted after writing a prefix'
+}
+& './install/link-skills.ps1' -Destination $env:SKILLS_DEST -Apply
+"""
+            command = [POWERSHELL, '-NoProfile', '-Command', wrapper]
+            retry = [POWERSHELL, '-NoProfile', '-File', 'install/link-skills.ps1', '-Destination', str(dest), '-Apply']
+            self.assert_full_copy_after_failure(command, env, dest, retry)

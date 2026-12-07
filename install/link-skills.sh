@@ -26,6 +26,17 @@ if [[ -e $dest && ! -d $dest ]]; then echo 'Destination must be a directory.' >&
 if [[ -d $dest && $dest -ef $source_dir ]]; then echo 'Destination is the source directory.' >&2; exit 1; fi
 printf 'Mode: %s\n' "$(if (( apply )); then echo apply; else echo dry-run; fi)"
 if (( apply )); then mkdir -p -- "$dest"; fi
+# Stage the copy on the same filesystem. Linking into the parent directory
+# publishes the complete file atomically and fails if its basename exists.
+copy_skill() {
+  local source_file=$1 target_dir=$2 stage result=1
+  stage=$(mktemp -d "$target_dir/.copy.XXXXXX") || return 1
+  if cp -- "$source_file" "$stage/SKILL.md" && ln -- "$stage/SKILL.md" "$target_dir/"; then
+    result=0
+  fi
+  rm -f -- "$stage/SKILL.md" && rmdir -- "$stage" || return 1
+  return "$result"
+}
 failed=0
 for file in "$source_dir"/*/SKILL.md; do
   [[ -f $file ]] || continue
@@ -48,7 +59,7 @@ for file in "$source_dir"/*/SKILL.md; do
     mkdir -- "$target" || exit 1
     if [[ $mode == symlink ]]; then
       if ln -s -- "$file" "$target/SKILL.md" && [[ -f "$target/SKILL.md" ]]; then continue; fi
-    elif cp -- "$file" "$target/SKILL.md"; then continue
+    elif copy_skill "$file" "$target"; then continue
     fi
     # Only remove the empty directory successfully created by this invocation.
     if ! rmdir -- "$target"; then printf 'Inspect incomplete directory: %s

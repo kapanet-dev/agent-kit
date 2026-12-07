@@ -48,7 +48,16 @@ foreach ($dir in Get-ChildItem -LiteralPath $source -Directory) {
             if ($Symlink) {
                 New-Item -Path $targetFile -ItemType SymbolicLink -Value $file | Out-Null
                 if (-not (Test-Path -LiteralPath $targetFile -PathType Leaf)) { throw 'Symbolic link target is unavailable.' }
-            } else { [IO.File]::Copy($file, $targetFile, $false) }
+            } else {
+                $temporary = Join-Path $target ('.copy-' + [Guid]::NewGuid().ToString('N'))
+                $stream = [IO.File]::Open($temporary, [IO.FileMode]::CreateNew)
+                try {
+                    $stream.Dispose()
+                    Copy-Item -LiteralPath $file -Destination $temporary
+                    # Same-directory move publishes only a complete file, without overwriting.
+                    [IO.File]::Move($temporary, $targetFile)
+                } finally { [IO.File]::Delete($temporary) }
+            }
         } catch {
             # Non-recursive delete: never remove a directory that now contains data.
             try { [IO.Directory]::Delete($target, $false) }

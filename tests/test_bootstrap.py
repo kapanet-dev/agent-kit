@@ -26,8 +26,14 @@ class BootstrapTests(unittest.TestCase):
                 path.write_text(f'#!/bin/sh\n{body}\n', encoding='utf-8')
                 path.chmod(0o755)
 
-            for name in ('git', 'gh', 'rg', 'jq', 'curl', 'gitleaks', 'actionlint', 'npm', 'brew', 'apt-get', 'sudo'):
+            for name in ('git', 'gh', 'rg', 'jq', 'curl', 'gitleaks', 'actionlint', 'npm', 'apt-get', 'sudo'):
                 executable(name, 'echo unexpected-command >> "$FIXTURE_LOG"; exit 93')
+            empty_prefix = root / 'empty brew prefix'
+            empty_prefix.mkdir()
+            executable('brew', """if [ "$#" -eq 2 ] && [ "$1" = --prefix ] && [ "$2" = node@24 ]; then
+    printf '%s\n' "$BREW_PREFIX_FIXTURE"; exit 0
+fi
+echo unexpected-brew-command >> "$FIXTURE_LOG"; exit 93""")
             if not fail_uv:
                 executable('pre-commit', 'exit 0')
             executable('uv', 'echo uv-called >> "$FIXTURE_LOG"; exit 9')
@@ -37,7 +43,7 @@ const process = {release: {lts: "Fixture"}, versions: {node: Number(globalThis.p
 eval(globalThis.process.argv[1]);' "$2"''')
             log = root / 'calls'
             env = dict(os.environ, HOME=str(home), PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
-                       FIXTURE_LOG=str(log), FIXTURE_NODE=NODE, NODE_FIXTURE=str(major),
+                       FIXTURE_LOG=str(log), BREW_PREFIX_FIXTURE=str(empty_prefix), FIXTURE_NODE=NODE, NODE_FIXTURE=str(major),
                        OPENCODE_FIXTURE=opencode_version, NVM_DIR=str(root / 'isolated-nvm'))
             args = [BASH, 'bootstrap/unix.sh', '--opencode']
             if apply:
