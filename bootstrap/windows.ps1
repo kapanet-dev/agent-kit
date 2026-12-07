@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Apply, [switch]$Claude, [switch]$Codex, [switch]$OpenCode)
+param([switch]$Apply, [switch]$Claude, [switch]$Codex, [switch]$OpenCode, [switch]$PrerequisitesOnly)
 $ErrorActionPreference = 'Stop'
 $failed = 0
 $agentBin = Join-Path $HOME '.local\agent-cli'
@@ -118,10 +118,12 @@ $packages = @(
     @('gh.exe', 'GitHub.cli', 'gh'),
     @('uv.exe', 'astral-sh.uv', 'uv'),
     @('rg.exe', 'BurntSushi.ripgrep.MSVC', 'ripgrep'),
-    @('jq.exe', 'jqlang.jq', 'jq'),
+    @('jq.exe', 'jqlang.jq', 'jq')
+)
+if (-not $PrerequisitesOnly) { $packages += @(
     @('gitleaks.exe', 'Gitleaks.Gitleaks', 'gitleaks'),
     @('actionlint.exe', 'rhysd.actionlint', 'actionlint')
-)
+) }
 foreach ($pkg in $packages) {
     if (-not (Find-Exe $pkg[0])) { Add-Step $pkg[0] { Install-Package $pkg[1] $pkg[2] } }
 }
@@ -132,8 +134,9 @@ Add-Step 'Node.js LTS' {
     }
     Install-Package 'OpenJS.NodeJS.LTS' 'nodejs-lts'
 }
-if (-not (Find-Exe pre-commit.exe)) { Add-Step 'pre-commit' { Run-Install uv.exe @('tool', 'install', 'pre-commit') } }
-$requested = @($packages | ForEach-Object { $_[0] }) + @('node.exe', 'npm.cmd', 'pre-commit.exe')
+if (-not $PrerequisitesOnly -and -not (Find-Exe pre-commit.exe)) { Add-Step 'pre-commit' { Run-Install uv.exe @('tool', 'install', 'pre-commit') } }
+$requested = @($packages | ForEach-Object { $_[0] }) + @('node.exe', 'npm.cmd')
+if (-not $PrerequisitesOnly) { $requested += 'pre-commit.exe' }
 foreach ($agent in @(@($Claude, 'claude', '@anthropic-ai/claude-code'), @($Codex, 'codex', '@openai/codex'))) {
     if (-not $agent[0]) { continue }
     $exe = "$($agent[1]).cmd"

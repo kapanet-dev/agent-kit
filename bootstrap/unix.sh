@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 set -euo pipefail
 apply=0
-claude=0 codex=0 opencode=0
+claude=0 codex=0 opencode=0 prerequisites=0
 for arg in "$@"; do
   case "$arg" in
+    --prerequisites-only) prerequisites=1 ;;
     --apply) apply=1 ;;
     --claude) claude=1 ;;
     --codex) codex=1 ;;
     --opencode) opencode=1 ;;
-    -h|--help) echo 'Usage: bash bootstrap/unix.sh [--apply] [--claude] [--codex] [--opencode]'; exit 0 ;;
+    -h|--help) echo 'Usage: bash bootstrap/unix.sh [--apply] [--prerequisites-only] [--claude] [--codex] [--opencode]'; exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$arg" >&2; exit 2 ;;
   esac
 done
@@ -163,10 +164,13 @@ for spec in 'git git git' 'gh gh gh' 'rg ripgrep ripgrep' 'jq jq jq' 'curl curl 
 done
 check_step install_uv
 check_step install_node
+requested=(git gh uv node npm rg jq)
+if (( ! prerequisites )); then
 if ! has pre-commit; then check_step run uv tool install pre-commit; fi
 check_step install_go_tool gitleaks gitleaks github.com/zricethezav/gitleaks/v8 v8.24.3
 check_step install_go_tool actionlint actionlint github.com/rhysd/actionlint/cmd/actionlint v1.7.7
-requested=(git gh uv node npm rg jq pre-commit gitleaks actionlint)
+requested+=(pre-commit gitleaks actionlint)
+fi
 if (( claude )); then check_step agent claude @anthropic-ai/claude-code; requested+=(claude); fi
 if (( codex )); then check_step agent codex @openai/codex; requested+=(codex); fi
 if (( opencode )); then check_step install_opencode; requested+=(opencode); fi

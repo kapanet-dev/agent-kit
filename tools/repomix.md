@@ -20,3 +20,15 @@ npm install -g repomix
 로컬 묶음 생성 자체에는 모델 API 토큰이나 코드 업로드가 필요하지 않습니다. 다만 [파일 프로세서](https://repomix.com/guide/configuration#file-processors)를 지정한 로컬 설정은 파일을 묶기 전에 사용자 권한으로 임의의 셸 명령을 실행할 수 있습니다. 그 명령은 파일을 읽거나 외부로 전송할 수 있습니다. 웹 서비스나 에이전트에 결과물을 제공하는 시점부터 전송 범위가 달라집니다. 묶음에 비밀이나 비공개 코드가 없는지 검토하고 커밋하지 않습니다. 생성한 출력물을 삭제하고 `npm uninstall -g repomix`로 CLI를 제거합니다.
 
 [공식 설치·사용 안내](https://github.com/yamadashy/repomix) · [공식 저장소·라이선스](https://github.com/yamadashy/repomix)
+
+## 0단계에서 선택하기
+
+확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+
+```bash
+bash setup/agent-tools.sh --host codex --tool repomix
+```
+
+```powershell
+.\setup\agent-tools.ps1 -Agent codex -Tool repomix
+```

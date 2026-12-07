@@ -28,3 +28,17 @@ CLI만 설치했다면 `npm uninstall -g @alibaba-group/open-code-review`로 제
 2026-12-06 조회: [기본 브랜치 최근 커밋](https://github.com/alibaba/open-code-review/commit/22cfc246eec3436e19716c3f2af8a3d7a4bbbf38)은 12월 4일, 최신 릴리스는 [v1.14.9](https://github.com/alibaba/open-code-review/releases/tag/v1.14.9)(2026-12-04), 저장소 별은 58,397개였습니다.
 
 [공식 설치·사용 안내](https://github.com/alibaba/open-code-review#how-to-use) · [공식 저장소·라이선스](https://github.com/alibaba/open-code-review)
+
+## 0단계에서 선택하기
+
+확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+
+```bash
+bash setup/agent-tools.sh --host codex --tool open-code-review
+```
+
+```powershell
+.\setup\agent-tools.ps1 -Agent codex -Tool open-code-review
+```
+
+설치는 npm CLI에서 끝납니다. 실제 리뷰 실행·호스트 통합·공급자 설정은 하지 않습니다. [호스트별 문서](https://github.com/alibaba/open-code-review/tree/main/plugins/open-code-review)를 따르세요.

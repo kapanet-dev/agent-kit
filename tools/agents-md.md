@@ -22,3 +22,15 @@
 파일 자체는 토큰을 쓰거나 코드를 전송하지 않습니다. 호스트가 지시문을 원격 모델 문맥에 넣을 수 있으므로 키나 내부 운영 정보는 쓰지 않습니다. 외부 기여자가 지시문을 바꾸는 PR도 코드처럼 검토합니다. 되돌릴 때는 추가한 지시만 복원하고 새 세션을 시작합니다.
 
 [공식 설치·사용 안내](https://agents.md/) · [공식 저장소·라이선스](https://github.com/agentsmd/agents.md)
+
+## 0단계에서 선택하기
+
+확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+
+```bash
+bash setup/agent-tools.sh --host codex --tool agents-md --repo ../my-project
+```
+
+```powershell
+.\setup\agent-tools.ps1 -Agent codex -Tool agents-md -Repo ..\my-project
+```

@@ -20,3 +20,17 @@ npx ccusage@latest
 기존 로그 읽기에 모델 API 키는 필요하지 않습니다. [공식 텔레메트리 설명](https://ccusage.com/guide/telemetry)에 따르면 배포판은 기본적으로 하루 최대 한 번 버전·플랫폼·첫 명령 이름·임의 설치 식별자 등을 전송하며 에이전트 로그는 보내지 않습니다. 보고서를 공유할 때 프로젝트 식별 정보는 제외합니다. 위 방식은 훅이나 전역 패키지를 설치하지 않으므로 호출을 중단하면 됩니다. 다운로드 캐시는 남을 수 있으며 원본 세션 로그를 지울 필요는 없습니다.
 
 [공식 설치·사용 안내](https://github.com/ccusage/ccusage/blob/HEAD/apps/ccusage/README.md) · [공식 저장소·라이선스](https://github.com/ccusage/ccusage)
+
+## 0단계에서 선택하기
+
+확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+
+```bash
+bash setup/agent-tools.sh --host codex --tool ccusage
+```
+
+```powershell
+.\setup\agent-tools.ps1 -Agent codex -Tool ccusage
+```
+
+0단계의 `npx --yes ccusage@latest --version`은 캐시를 준비하고 버전만 확인합니다. 상설 설치·세션 분석은 하지 않습니다.

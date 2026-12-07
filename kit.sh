@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+if (( $# == 0 )) || [[ $1 == --help ]]; then
+  echo 'Usage: bash kit.sh --host claude|codex|opencode|copilot-cli|pi --tool NAME [--tool NAME ...] [--repo ROOT] [--apply]'
+  exit 0
+fi
+original=("$@")
+host='' apply=0 tools=0 repo='' needs_repo=0
+while (( $# )); do
+  case "$1" in
+    --host|--tool|--repo)
+      if (( $# < 2 )) || [[ $2 == --* || -z $2 ]]; then echo "Missing value: $1" >&2; exit 2; fi
+      case "$1" in
+        --host) host=$2 ;;
+        --repo) repo=$2 ;;
+        --tool)
+          case "$2" in
+            tokeneconomizer|ccusage|open-code-review|repomix|gitleaks|actionlint) ;;
+            pre-commit|agents-md) needs_repo=1 ;;
+            *) echo "Unknown tool: $2" >&2; exit 2 ;;
+          esac
+          tools=$((tools + 1)) ;;
+      esac
+      shift ;;
+    --apply) apply=1 ;;
+    *) echo "Unknown argument: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+if (( ! tools )) || { (( needs_repo )) && [[ -z $repo ]]; }; then echo 'Choose at least one --tool; pre-commit and agents-md require --repo.' >&2; exit 2; fi
+bootstrap=(--prerequisites-only) skills=()
+case "$host" in
+  claude|codex|opencode) bootstrap+=("--$host") ;;
+  copilot-cli|pi) printf 'Prerequisite: install the %s CLI manually, following its official guide.\n' "$host" ;;
+  *) echo 'Choose a supported --host.' >&2; exit 2 ;;
+esac
+if (( apply )); then bootstrap+=(--apply); skills+=(--apply); fi
+printf '\n1) Prerequisites\n'
+bash "$root/bootstrap/unix.sh" "${bootstrap[@]}"
+# Match the bootstrap child process's user-local PATH in the following stages.
+export PATH="$HOME/.local/bin:$PATH"
+if (( apply )); then
+  if [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null; then
+    if path=$(brew --prefix node@24) && [[ -x "$path/bin/node" ]]; then
+      export PATH="$path/bin:$PATH"
+    fi
+  elif [[ -s ${NVM_DIR:-$HOME/.nvm}/nvm.sh ]]; then
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    set +u
+    # shellcheck disable=SC1091
+    if . "$NVM_DIR/nvm.sh" --no-use && nvm use --lts >/dev/null 2>&1; then :; fi
+    set -u
+  fi
+fi
+printf '\n2) Step 0: agent tools\n'
+bash "$root/setup/agent-tools.sh" "${original[@]}"
+printf '\n3) Skills\n'
+case "$host" in
+  claude|codex|opencode) bash "$root/install/link-skills.sh" "$host" ${skills[@]+"${skills[@]}"} ;;
+  copilot-cli) bash "$root/install/link-skills.sh" --dest "${COPILOT_HOME:-$HOME/.copilot}/skills" ${skills[@]+"${skills[@]}"} ;;
+  pi) bash "$root/install/link-skills.sh" --dest "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills" ${skills[@]+"${skills[@]}"} ;;
+esac
+if (( ! apply )); then printf '\nApply after review: bash %q' "$root/kit.sh"; printf ' %q' "${original[@]}" --apply; printf '\n'; fi

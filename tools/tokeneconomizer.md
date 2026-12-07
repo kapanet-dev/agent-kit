@@ -28,3 +28,17 @@ Claude Code에서 일시 중지하려면 `TE_DISABLE=1 claude`로 시작합니�
 2026-12-06 조회: [기본 브랜치 최근 커밋](https://github.com/microsoft/TokenEconomizer/commit/7993da53b42288263e2837c96707a2fc30f90066)은 12월 1일, 최신 릴리스는 [v0.1.0](https://github.com/microsoft/TokenEconomizer/releases/tag/v0.1.0)(2026-10-26), 저장소 별은 8,412개였습니다. 기본 브랜치 문서와 릴리스의 지원 범위가 같다고 가정하지 않습니다.
 
 [공식 설치·사용 안내](https://github.com/microsoft/TokenEconomizer#quick-start) · [공식 저장소·라이선스](https://github.com/microsoft/TokenEconomizer)
+
+## 0단계에서 선택하기
+
+확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+
+```bash
+bash setup/agent-tools.sh --host codex --tool tokeneconomizer
+```
+
+```powershell
+.\setup\agent-tools.ps1 -Agent codex -Tool tokeneconomizer
+```
+
+`codex` 대신 `claude`, `opencode`, `copilot-cli`, `pi`를 선택할 수 있습니다. Claude/Copilot은 `plugin marketplace add` 후 `plugin install`, Codex는 `plugin marketplace add` 후 `plugin add`, Pi는 `pi install git:github.com/microsoft/TokenEconomizer`, OpenCode는 공식 실험적 심볼릭 링크 방식을 사용합니다. Codex 훅 신뢰 승인은 자동화하지 않습니다. 제거할 때는 [호스트별 공식 안내](https://github.com/microsoft/TokenEconomizer/blob/main/plugin/README.md)대로 가지치기를 먼저 복구한 다음 `plugin uninstall`(Claude/Copilot) 또는 `plugin remove`(Codex)와 `plugin marketplace remove tokeneconomizer`를 실행하세요. Pi는 `pi remove git:github.com/microsoft/TokenEconomizer`, OpenCode는 설치한 링크만 제거합니다. 다른 호스트가 같은 복제본을 쓰는지 확인한 뒤에만 복제본을 제거하세요.

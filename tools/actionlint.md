@@ -20,3 +20,17 @@ brew install actionlint
 로컬 CLI는 워크플로를 정적으로 검사합니다. GitHub에 코드를 올리거나 Actions 실행 권한을 부여할 필요가 없습니다. 온라인 플레이그라운드에 비공개 YAML을 붙여 넣지 않습니다. `brew uninstall actionlint`로 제거합니다. 별도로 CI 단계를 추가했다면 그 단계만 되돌립니다.
 
 [공식 설치·사용 안내](https://github.com/rhysd/actionlint/blob/main/docs/install.md) · [공식 저장소·라이선스](https://github.com/rhysd/actionlint)
+
+## 0단계에서 선택하기
+
+확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+
+```bash
+bash setup/agent-tools.sh --host codex --tool actionlint
+```
+
+```powershell
+.\setup\agent-tools.ps1 -Agent codex -Tool actionlint
+```
+
+macOS 외에는 Go가 있을 때 `go install github.com/rhysd/actionlint/cmd/actionlint@latest`를 사용합니다. Go 명령이 설치한 실행 파일을 제거하면 되며 캐시는 별개입니다.

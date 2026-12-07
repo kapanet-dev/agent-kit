@@ -20,3 +20,17 @@ brew install gitleaks
 위 CLI 검사는 로컬 이력을 읽으며 코드 업로드나 GitHub 토큰이 필요하지 않습니다. 보고서·로그에도 발견 위치 등 민감 정보가 남을 수 있습니다. 별도 Actions 통합과 구분합니다. `brew uninstall gitleaks`로 제거하고 생성한 보고서만 정리합니다. 공식 저장소는 기능 개발을 마쳤으며 향후 릴리스를 보안 패치로 한정한다고 명시합니다.
 
 [공식 설치·사용 안내](https://github.com/gitleaks/gitleaks) · [공식 저장소·라이선스](https://github.com/gitleaks/gitleaks)
+
+## 0단계에서 선택하기
+
+확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+
+```bash
+bash setup/agent-tools.sh --host codex --tool gitleaks
+```
+
+```powershell
+.\setup\agent-tools.ps1 -Agent codex -Tool gitleaks
+```
+
+Windows/Linux에서 CLI가 없다면 [공식 바이너리](https://github.com/gitleaks/gitleaks/releases)를 설치한 뒤 재실행합니다. 제거는 해당 바이너리 및 자신이 추가한 PATH 항목에만 적용하세요.
