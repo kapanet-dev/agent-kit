@@ -36,6 +36,15 @@ case "$host" in
   *) echo 'Choose a supported --host.' >&2; exit 2 ;;
 esac
 if (( apply )); then bootstrap+=(--apply); skills+=(--apply); fi
+# Resolve to a fixed executable before bootstrap can modify its search path.
+requested_python=${AGENT_KIT_PYTHON:-python3}
+if ! python_bin=$(type -P -- "$requested_python") ||
+   ! python_dir=$(cd -- "$(dirname -- "$python_bin")" && pwd -P) ||
+   ! "$python_dir/${python_bin##*/}" -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+  echo 'Install Python 3.10+ on PATH, or set AGENT_KIT_PYTHON to an existing Python 3.10+ executable.' >&2
+  exit 1
+fi
+python_bin="$python_dir/${python_bin##*/}"
 printf '\n1) Prerequisites\n'
 bash "$root/bootstrap/unix.sh" "${bootstrap[@]}"
 # Match the bootstrap child process's user-local PATH in the following stages.
@@ -54,7 +63,7 @@ if (( apply )); then
   fi
 fi
 printf '\n2) Step 0: agent tools\n'
-bash "$root/setup/agent-tools.sh" "${original[@]}"
+AGENT_KIT_PYTHON="$python_bin" bash "$root/setup/agent-tools.sh" "${original[@]}"
 printf '\n3) Skills\n'
 case "$host" in
   claude|codex) bash "$root/install/link-skills.sh" "$host" ${skills[@]+"${skills[@]}"} ;;
