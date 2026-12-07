@@ -54,6 +54,33 @@ def configured(env, default):
     return Path(os.environ.get(env) or default).expanduser().resolve()
 
 
+def claude_marketplace_sources(output, name):
+    """Read the Source field of each matching configured marketplace block."""
+    sources = []
+    current = None
+    for line in output.splitlines():
+        if line == 'From claude.ai:':
+            break  # Account suggestions are not local registrations.
+        entry = re.fullmatch(r'\s*❯\s+([\w.-]+)\s*', line)
+        if entry:
+            current = None
+            if entry[1] == name:
+                current = []
+                sources.append(current)
+        elif current is not None:
+            source = re.fullmatch(r'\s+Source:\s*(.+?)\s*', line)
+            if source:
+                current.append(source[1])
+    return sources
+
+
+def is_claude_marketplace_folder(fields, clone):
+    if len(fields) != 1:
+        return False
+    folder = re.fullmatch(r'Folder \((.+)\)', fields[0])
+    return bool(folder and Path(folder[1]).is_absolute() and Path(folder[1]).resolve() == clone.resolve())
+
+
 def writable_once(source, dest):
     # Atomic no-replace publication; interruptions cannot expose a partial file.
     fd, name = tempfile.mkstemp(dir=dest.parent, prefix='.agent-kit-')
@@ -123,9 +150,8 @@ class Setup:
                 expected = all(Path(item['root']).resolve() == clone for item in matching)
             else:
                 market_list = command(markets, cwd=HOME, capture=True)
-                matching = [line for line in market_list.splitlines()
-                            if re.search(r'(?<![\w-])tokeneconomizer(?![\w-])', line, re.I)]
-                expected = all(str(clone).casefold() in line.casefold() for line in matching)
+                matching = claude_marketplace_sources(market_list, 'tokeneconomizer')
+                expected = all(is_claude_marketplace_folder(fields, clone) for fields in matching)
             if matching:
                 if not expected or not clone.is_dir():
                     raise ValueError('Review the existing marketplace manually; no replacement made')

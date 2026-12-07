@@ -303,3 +303,39 @@ exit $LASTEXITCODE
                     self.assertEqual(result.returncode, int(status), result.stdout + result.stderr)
                     self.assertFalse((root / 'entered-nvm').exists())
                     self.assertEqual((root / 'entered-setup').exists(), status == '0')
+
+    def test_claude_resumes_existing_marketplace_without_registering_again(self):
+        with tempfile.TemporaryDirectory(prefix='kit home ') as folder:
+            root = Path(folder).resolve()
+            clone = root / 'TokenEconomizer'
+            (clone / '.git').mkdir(parents=True)
+            add_plugin = ['claude', 'plugin', 'install', ENGINE.TE_ID]
+            list_plugins = ['claude', 'plugin', 'list']
+            list_markets = ['claude', 'plugin', 'marketplace', 'list']
+            verify_origin = ['git', 'remote', 'get-url', 'origin']
+            for source, expected in [
+                (f'Folder ({clone})', 0),
+                (f'Folder ({clone} other)', 1),
+                (f'Git ({clone})', 1),
+                (None, 1),
+            ]:
+                with self.subTest(source=source):
+                    source_line = f'    Source: {source}\n' if source else ''
+                    output = ('Configured marketplaces:\n\n'
+                              '  ❯ tokeneconomizer\n' + source_line + '\n'
+                              '  ❯ another-market\n'
+                              f'    Source: Folder ({clone})\n')
+                    responses = ['', output]
+                    if not expected:
+                        responses += [ENGINE.TE_SOURCE, None, ENGINE.TE_ID]
+                    with patch.dict(os.environ, {'AGENT_KIT_HOME': str(root)}), \
+                            patch.object(ENGINE, 'resolve_executable', return_value='claude.exe'), \
+                            patch.object(ENGINE, 'command', side_effect=responses) as run:
+                        result, _, errors = self.invoke('--host', 'claude', '--tool', 'tokeneconomizer', '--apply')
+                    self.assertEqual(result, expected, errors)
+                    calls = [call.args[0] for call in run.call_args_list]
+                    if expected:
+                        self.assertEqual(calls, [list_plugins, list_markets])
+                        self.assertIn('no replacement made', errors)
+                    else:
+                        self.assertEqual(calls, [list_plugins, list_markets, verify_origin, add_plugin, list_plugins])
