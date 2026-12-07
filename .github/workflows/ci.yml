@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -47,6 +47,19 @@ jobs:
             bash -n "$script"
             if command -v shellcheck >/dev/null; then shellcheck "$script"; fi
           done < <(git ls-files -z -- '*.sh')
+      - name: macOS Bash 3.2 preview
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          fixture=$(mktemp -d)
+          trap 'rm -rf -- "$fixture"' EXIT
+          # Use a scratch HOME and controlled package manager PATH, not the runner's Node.
+          printf '#!/bin/sh\nexit 1\n' > "$fixture/brew"
+          chmod +x "$fixture/brew"
+          HOME="$fixture" PATH="$fixture:/usr/bin:/bin" /bin/bash bootstrap/unix.sh
+          test ! -e "$fixture/.agent-secrets"
+          HOME="$fixture" /bin/bash install/link-skills.sh claude
+          test ! -e "$fixture/.claude"
       - name: Run actionlint
         if: runner.os == 'Linux'
         shell: bash

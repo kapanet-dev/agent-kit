@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+BASH = shutil.which('bash')
+NODE = shutil.which('node')
+
+
+@unittest.skipUnless(BASH and NODE and os.name != 'nt', 'Requires Unix Bash and Node')
+class BootstrapTests(unittest.TestCase):
+    def run_fixture(self, major, opencode_version='2.4.5', *, apply=False, fail_uv=False):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            bin_dir = root / 'bin'
+            bin_dir.mkdir()
+            home = root / 'home'
+            home.mkdir()
+
+            def executable(name, body):
+                path = bin_dir / name
+                path.write_text(f'#!/bin/sh\n{body}\n', encoding='utf-8')
+                path.chmod(0o755)
+
+            for name in ('git', 'gh', 'rg', 'jq', 'curl', 'gitleaks', 'actionlint', 'npm', 'brew', 'apt-get', 'sudo'):
+                executable(name, 'echo unexpected-command >> "$FIXTURE_LOG"; exit 93')
+            if not fail_uv:
+                executable('pre-commit', 'exit 0')
+            executable('uv', 'echo uv-called >> "$FIXTURE_LOG"; exit 9')
+            executable('opencode', 'echo "opencode v$OPENCODE_FIXTURE"')
+            executable('node', '''exec "$FIXTURE_NODE" -e '
+const process = {release: {lts: "Fixture"}, versions: {node: Number(globalThis.process.env.NODE_FIXTURE) + ".0.0"}, exit: globalThis.process.exit};
+eval(globalThis.process.argv[1]);' "$2"''')
+            log = root / 'calls'
+            env = dict(os.environ, HOME=str(home), PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
+                       FIXTURE_LOG=str(log), FIXTURE_NODE=NODE, NODE_FIXTURE=str(major),
+                       OPENCODE_FIXTURE=opencode_version, NVM_DIR=str(root / 'isolated-nvm'))
+            args = [BASH, 'bootstrap/unix.sh', '--opencode']
+            if apply:
+                args.append('--apply')
+            result = subprocess.run(args, cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(log.read_text() if log.exists() else '', 'uv-called\n' if fail_uv else '')
+            self.assertEqual((home / '.agent-secrets' / 'README.md').exists(), apply)
+            return result
+
+    def test_current_lts_and_eol_lts(self):
+        supported = self.run_fixture(22)
+        self.assertEqual(supported.returncode, 0, supported.stderr)
+        self.assertIn('OK      node', supported.stdout)
+        eol = self.run_fixture(20)
+        self.assertNotEqual(eol.returncode, 0)
+        self.assertIn('UNSUPPORTED node', eol.stdout)
+        self.assertNotIn('brew  install  node', eol.stdout)
+        self.assertNotIn('nvm install', eol.stdout)
+
+    def test_opencode_v1_is_never_replaced(self):
+        result = self.run_fixture(24, '1.9.0')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('UNSUPPORTED opencode', result.stdout)
+        self.assertNotIn('@opencode/cli', result.stdout)
+
+    @unittest.skipIf(hasattr(os, 'geteuid') and os.geteuid() == 0, 'Apply intentionally refuses root')
+    def test_failed_installer_is_nonzero(self):
+        result = self.run_fixture(24, apply=True, fail_uv=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Step failed: run', result.stderr)
+
+
+POWERSHELL = shutil.which('powershell.exe')
+
+
+@unittest.skipUnless(POWERSHELL and NODE, 'Requires Windows PowerShell and Node')
+class WindowsBootstrapTests(unittest.TestCase):
+    def test_current_lts_and_eol_lts(self):
+        # Substitute only command discovery and execution; evaluate the real Node
+        # predicate against fixture process metadata inside Node itself.
+        wrapper = r'''
+function global:Test-FixtureNode {
+    & $env:REAL_NODE -e 'const process = {release:{lts:true},versions:{node:globalThis.process.env.NODE_FIXTURE},exit:globalThis.process.exit}; eval(globalThis.process.argv[1]);' $args[1]
+}
+function global:Test-FixtureOpenCode {
+    $global:LASTEXITCODE = 0
+    'opencode v2.4.5'
+}
+function global:Get-Command {
+    param($Name, $CommandType, $ErrorAction)
+    $source = if ($Name -eq 'node.exe') { 'Test-FixtureNode' }
+    elseif ($Name -eq 'opencode') { 'Test-FixtureOpenCode' }
+    else { 'Unexpected-Fixture-Command' }
+    [pscustomobject]@{ Source = $source }
+}
+Set-Variable -Name HOME -Value $env:FIXTURE_HOME -Force
+& './bootstrap/windows.ps1' -OpenCode
+if ($?) { exit 0 }; exit 1
+'''
+        with tempfile.TemporaryDirectory() as work:
+            for version, expected in [('22.0.0', 0), ('20.0.0', 1)]:
+                with self.subTest(version=version):
+                    env = dict(os.environ, NODE_FIXTURE=version, REAL_NODE=NODE, FIXTURE_HOME=work)
+                    result = subprocess.run([POWERSHELL, '-NoProfile', '-Command', wrapper],
+                                            cwd=ROOT, env=env, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+                    self.assertIn('UNSUPPORTED node.exe' if expected else 'OK      node.exe', result.stdout)
+                    self.assertIn('OK      opencode (v2)', result.stdout)
+                    self.assertFalse((Path(work) / '.agent-secrets').exists())

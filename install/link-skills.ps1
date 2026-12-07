@@ -26,20 +26,36 @@ $source = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\skills')).Path
 if ($Destination.TrimEnd('\', '/') -eq $source) { throw 'Destination is the source directory.' }
 if ($Apply) { Write-Host 'Mode: apply'; [void][IO.Directory]::CreateDirectory($Destination) }
 else { Write-Host 'Mode: dry-run' }
+$conflicts = $false
 foreach ($dir in Get-ChildItem -LiteralPath $source -Directory) {
     $file = Join-Path $dir.FullName 'SKILL.md'
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
     $target = Join-Path $Destination $dir.Name
+    $targetFile = Join-Path $target 'SKILL.md'
     if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) {
-        Write-Host "Keep existing: $target"
+        if (Test-Path -LiteralPath $targetFile -PathType Leaf) {
+            Write-Host "Keep existing: $target"
+        } else {
+            Write-Warning "Conflict: $target lacks SKILL.md. Repair or move the entry, then retry."
+            $conflicts = $true
+        }
         continue
     }
     if ($Symlink) { Write-Host "symlink $file -> $target" } else { Write-Host "copy $file -> $target" }
     if ($Apply) {
         New-Item -Path $Destination -Name $dir.Name -ItemType Directory | Out-Null
-        $targetFile = Join-Path $target 'SKILL.md'
-        if ($Symlink) {
-            New-Item -Path $targetFile -ItemType SymbolicLink -Value $file | Out-Null
-        } else { [IO.File]::Copy($file, $targetFile, $false) }
+        try {
+            if ($Symlink) {
+                New-Item -Path $targetFile -ItemType SymbolicLink -Value $file | Out-Null
+                if (-not (Test-Path -LiteralPath $targetFile -PathType Leaf)) { throw 'Symbolic link target is unavailable.' }
+            } else { [IO.File]::Copy($file, $targetFile, $false) }
+        } catch {
+            # Non-recursive delete: never remove a directory that now contains data.
+            try { [IO.Directory]::Delete($target, $false) }
+            catch { Write-Warning "Inspect incomplete directory: $target" }
+            Write-Warning "Install failed: $target. Retry with copy mode if links are unavailable."
+            throw
+        }
     }
 }
+if ($conflicts) { exit 1 }

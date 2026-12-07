@@ -50,3 +50,58 @@ class InstallTests(unittest.TestCase):
     def test_powershell_copy(self):
         self.exercise_copy([POWERSHELL, '-NoProfile', '-NonInteractive', '-File',
                             'install/link-skills.ps1', '-Agent', 'claude'], '-Destination', '-Apply')
+
+    @unittest.skipUnless(BASH and os.name != 'nt', 'Requires Unix Bash')
+    def test_bash_failed_link_then_copy_retry(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            ln = folder / 'ln'
+            ln.write_text('#!/bin/sh\nexit 9\n', encoding='utf-8')
+            ln.chmod(0o755)
+            env = dict(os.environ, PATH=f'{folder}{os.pathsep}{os.environ["PATH"]}')
+            dest = folder / 'skills'
+            base = [BASH, 'install/link-skills.sh', 'codex', '--dest', str(dest), '--apply']
+            failed = subprocess.run([*base, '--symlink'], cwd=ROOT, env=env, capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn(b'Install failed', failed.stderr)
+            self.assertEqual(list(dest.iterdir()), [])
+            subprocess.run(base, cwd=ROOT, capture_output=True, check=True)
+            self.assertEqual(len(list(dest.glob('*/SKILL.md'))), len(SKILLS))
+
+    @unittest.skipUnless(POWERSHELL, 'Windows PowerShell is not available')
+    def test_powershell_failed_link_then_copy_retry(self):
+        with tempfile.TemporaryDirectory() as work:
+            dest = Path(work) / 'skills'
+            env = dict(os.environ, SKILLS_DEST=str(dest))
+            wrapper = """
+function New-Item {
+    param($Path, $Name, $ItemType, $Value)
+    if ($ItemType -eq 'SymbolicLink') { throw 'Fixture: symbolic link privilege unavailable' }
+    Microsoft.PowerShell.Management\\New-Item -Path $Path -Name $Name -ItemType $ItemType
+}
+& './install/link-skills.ps1' -Destination $env:SKILLS_DEST -Symlink -Apply
+"""
+            failed = subprocess.run([POWERSHELL, '-NoProfile', '-Command', wrapper], cwd=ROOT,
+                                    env=env, capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn(b'Install failed', failed.stdout)
+            self.assertEqual(list(dest.iterdir()), [])
+            subprocess.run([POWERSHELL, '-NoProfile', '-File', 'install/link-skills.ps1',
+                            '-Destination', str(dest), '-Apply'], cwd=ROOT, capture_output=True, check=True)
+            self.assertEqual(len(list(dest.glob('*/SKILL.md'))), len(SKILLS))
+
+    def test_incomplete_destination_is_a_conflict(self):
+        if POWERSHELL:
+            command = [POWERSHELL, '-NoProfile', '-File', 'install/link-skills.ps1', '-Destination']
+        elif BASH:
+            command = [BASH, 'install/link-skills.sh', '--dest']
+        else:
+            self.skipTest('Requires Bash or Windows PowerShell')
+        with tempfile.TemporaryDirectory() as work:
+            dest = Path(work) / 'skills'
+            item = dest / SKILLS[0].parent.name
+            item.mkdir(parents=True)
+            result = subprocess.run([*command, str(dest)], cwd=ROOT, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b'Conflict:', result.stdout + result.stderr)
+            self.assertEqual(list(item.iterdir()), [])

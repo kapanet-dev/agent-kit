@@ -26,23 +26,36 @@ if [[ -e $dest && ! -d $dest ]]; then echo 'Destination must be a directory.' >&
 if [[ -d $dest && $dest -ef $source_dir ]]; then echo 'Destination is the source directory.' >&2; exit 1; fi
 printf 'Mode: %s\n' "$(if (( apply )); then echo apply; else echo dry-run; fi)"
 if (( apply )); then mkdir -p -- "$dest"; fi
+failed=0
 for file in "$source_dir"/*/SKILL.md; do
   [[ -f $file ]] || continue
   src=${file%/*}
   target="$dest/${src##*/}"
   if [[ -e $target || -L $target ]]; then
-    printf 'Keep existing: %s\n' "$target"
+    if [[ -f "$target/SKILL.md" ]]; then
+      printf 'Keep existing: %s
+' "$target"
+    else
+      printf 'Conflict: %s lacks a readable file target for SKILL.md. Repair or move the entry, then retry.
+' "$target" >&2
+      failed=1
+    fi
     continue
   fi
-  printf '%s %s -> %s\n' "$mode" "$src" "$target"
+  printf '%s %s -> %s
+' "$mode" "$src" "$target"
   if (( apply )); then
+    mkdir -- "$target" || exit 1
     if [[ $mode == symlink ]]; then
-      # Link a file inside a newly created directory: never replace user entries.
-      mkdir -- "$target"
-      ln -s -- "$file" "$target/SKILL.md"
-    else
-      mkdir -- "$target"
-      cp -- "$file" "$target/SKILL.md"
+      if ln -s -- "$file" "$target/SKILL.md" && [[ -f "$target/SKILL.md" ]]; then continue; fi
+    elif cp -- "$file" "$target/SKILL.md"; then continue
     fi
+    # Only remove the empty directory successfully created by this invocation.
+    if ! rmdir -- "$target"; then printf 'Inspect incomplete directory: %s
+' "$target" >&2; fi
+    printf 'Install failed: %s. Retry with copy mode if links are unavailable.
+' "$target" >&2
+    exit 1
   fi
 done
+exit "$failed"
