@@ -3,8 +3,8 @@
 
 **English:** A dry-run-first setup kit for Claude Code, Codex, and opencode, plus reusable, domain-agnostic skills for everyday work.
 
-[![visitors](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-skills/traffic/.traffic/badge-views.json)](https://github.com/kapanet-dev/agent-skills)
-[![clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-skills/traffic/.traffic/badge-clones.json)](https://github.com/kapanet-dev/agent-skills)
+[![visitors](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-kit/traffic/.traffic/badge-views.json)](https://github.com/kapanet-dev/agent-kit)
+[![clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-kit/traffic/.traffic/badge-clones.json)](https://github.com/kapanet-dev/agent-kit)
 
 새 컴퓨터에서 코딩 에이전트를 시작하는 **0단계**입니다. 먼저 설치 계획을 확인하고 필요한 것만 설치하세요. 스킬은 에이전트나 업무 분야에 종속되지 않는 짧은 작업 절차입니다.
 
@@ -17,8 +17,8 @@ Git이 없다면 아래 OS 안내에 따라 먼저 설치하거나, 저장소의
 WinGet(App Installer) 또는 Scoop이 필요합니다. Scoop은 필요한 패키지가 있는 버킷을 미리 준비하세요. 스크립트가 실행 정책에 막히면 관리자 또는 조직의 정책을 따르세요.
 
 ```powershell
-git clone https://github.com/kapanet-dev/agent-skills.git
-cd agent-skills
+git clone https://github.com/kapanet-dev/agent-kit.git
+cd agent-kit
 powershell.exe -NoProfile -File .\bootstrap\windows.ps1
 ```
 
@@ -33,8 +33,8 @@ powershell.exe -NoProfile -File .\bootstrap\windows.ps1 -Apply
 먼저 [Homebrew](https://brew.sh/)를 설치하고 `brew`가 PATH에 있는지 확인하세요.
 
 ```bash
-git clone https://github.com/kapanet-dev/agent-skills.git
-cd agent-skills
+git clone https://github.com/kapanet-dev/agent-kit.git
+cd agent-kit
 bash bootstrap/unix.sh
 ```
 
@@ -49,8 +49,8 @@ bash bootstrap/unix.sh --apply
 Debian/Ubuntu 계열과 정상 동작하는 APT 저장소가 필요합니다. 패키지 설치에 `sudo` 권한이 필요할 수 있지만, **스크립트 전체를 sudo로 실행하지 마세요**. 다른 배포판은 필요한 도구를 해당 배포판의 패키지 관리자로 설치할 수 있습니다.
 
 ```bash
-git clone https://github.com/kapanet-dev/agent-skills.git
-cd agent-skills
+git clone https://github.com/kapanet-dev/agent-kit.git
+cd agent-kit
 bash bootstrap/unix.sh
 ```
 
