@@ -38,9 +38,8 @@ bash kit.sh --host codex --tool tokeneconomizer --tool repomix --apply
 | --- | --- | --- |
 | `claude` | `tokeneconomizer`, `ccusage` | 새 세션에서 `/tokeneconomizer:status` |
 | `codex` | `tokeneconomizer`, `ccusage` | 훅을 직접 검토·승인하고 재시작 후 `$tokeneconomizer:status` |
-| `opencode` | `tokeneconomizer`, `repomix` | 실험적 플러그인입니다. Windows는 링크 권한을 먼저 확인하세요. |
-| `copilot-cli` | `tokeneconomizer`, `repomix` | [공식 CLI](https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli)를 먼저 설치하세요. |
-| `pi` | `tokeneconomizer`, `repomix` | [공식 Pi](https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent)를 먼저 설치하세요. |
+
+Claude Code와 Codex만 지원·검증합니다. 다른 호스트도 도구나 스킬을 수동으로 사용할 수 있지만 검증하지 않습니다.
 
 호스트 값과 선택 도구를 예시 명령에서 바꾸세요. `agents-md`와 `pre-commit`에는 대상 프로젝트의 `-Repo` / `--repo`를 지정합니다. 이미 별도로 준비했다면 [`setup/`](setup/README.md)만, 또는 [스킬 설치](install/README.md)만 실행할 수 있습니다.
 
@@ -52,12 +51,12 @@ bash kit.sh --host codex --tool tokeneconomizer --tool repomix --apply
 
 | 도구 | 용도 | 호스트 | 0단계 변경 | 외부로 전송될 수 있는 데이터 | 제거 |
 | --- | --- | --- | --- | --- | --- |
-| [TokenEconomizer](tools/tokeneconomizer.md) | 반복 호출·도구 비용 절감 | Claude, Codex, Copilot CLI, Pi, OpenCode(실험) | 호스트 플러그인 등록 또는 링크 | 설치 다운로드, 이후 모델 호출에 작업 요약 | 가지치기를 복구한 뒤 플러그인·링크 제거 |
+| [TokenEconomizer](tools/tokeneconomizer.md) | 반복 호출·도구 비용 절감 | Claude Code, Codex | 호스트 플러그인 등록 | 설치 다운로드, 이후 모델 호출에 작업 요약 | 가지치기를 복구한 뒤 플러그인 제거 |
 | [ccusage](tools/ccusage.md) | 토큰·비용 집계 | 공통 CLI; 호스트별 기록 지원은 다름 | `npx` 캐시·버전 확인 | 패키지 다운로드; 분석은 `--offline` 권장 | 상설 설치 없음 |
 | [Open Code Review](tools/open-code-review.md) | 변경 리뷰 | 공통 CLI; 호스트 통합 수동 | npm CLI만 설치 | 이후 실제 리뷰 시 diff·주변 코드 | `npm uninstall -g @alibaba-group/open-code-review` |
 | [Repomix](tools/repomix.md) | 컨텍스트 묶음 | 공통 CLI | npm CLI만 설치 | 기본 로컬 출력; 업로드 또는 사용자 프로세서는 별도 | `npm uninstall -g repomix` |
 | [Gitleaks](tools/gitleaks.md) | 비밀값 탐지 | 공통 CLI | macOS Homebrew; Windows/Linux 공식 바이너리 수동 후 검증 | 설치 다운로드; 기본 스캔은 로컬 | Homebrew 또는 설치한 바이너리 제거 |
-| [pre-commit](tools/pre-commit.md) | 커밋 검사 연결 | 공통 Git | 검토된 프로젝트 설정의 Git 훅 설치 | 훅 의존성 다운로드; 개별 훅이 데이터를 보낼 수 있음 | 대상 저장소에서 `pre-commit uninstall` |
+| [pre-commit](tools/pre-commit.md) | 커밋 검사 연결 | 공통 Git | 검토된 프로젝트 설정의 Git 훅 설치 | 훅 의존성 다운로드; 개별 훅이 데이터를 보낼 수 있음 | 대상 저장소에서 `pre-commit uninstall --hook-type pre-commit` |
 | [actionlint](tools/actionlint.md) | Actions YAML 검사 | 공통 CLI | Homebrew 또는 공식 Go 설치 | 설치 다운로드; 검사는 로컬 | Homebrew 또는 Go 바이너리 제거 |
 | [AGENTS.md](tools/agents-md.md) | 프로젝트 지침 | 공통 템플릿; 자동 읽기는 호스트 설정에 따름 | 없는 경우에만 파일 복사 | 호스트가 지침을 모델 문맥으로 전송할 수 있음 | 추가한 파일·항목만 삭제 |
 

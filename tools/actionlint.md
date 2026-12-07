@@ -34,3 +34,5 @@ bash setup/agent-tools.sh --host codex --tool actionlint
 ```
 
 macOS 외에는 Go가 있을 때 `go install github.com/rhysd/actionlint/cmd/actionlint@latest`를 사용합니다. Go 명령이 설치한 실행 파일을 제거하면 되며 캐시는 별개입니다.
+
+Go가 없는 Windows에서는 적용 전에 [공식 Go](https://go.dev/doc/install)를 설치하거나 [공식 릴리스](https://github.com/rhysd/actionlint/releases)의 Windows 아카이브를 내려받아 `actionlint.exe`를 PATH에 있는 폴더에 풉니다. `go version` 또는 `actionlint -version`을 확인한 뒤 적용하세요.

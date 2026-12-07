@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 set -euo pipefail
-usage() { echo 'Usage: bash install/link-skills.sh [claude|codex|opencode] [--dest PATH] [--symlink] [--apply]'; }
+usage() { echo 'Usage: bash install/link-skills.sh [claude|codex] [--dest PATH] [--symlink] [--apply]'; }
 host=claude dest='' mode=copy apply=0
-if [[ ${1:-} =~ ^(claude|codex|opencode)$ ]]; then host=$1; shift; fi
+if [[ ${1:-} =~ ^(claude|codex)$ ]]; then host=$1; shift; fi
 while (( $# )); do
   case "$1" in
     --dest) if (( $# < 2 )) || [[ -z $2 ]]; then usage >&2; exit 2; fi; dest=$2; shift ;;
@@ -18,7 +18,6 @@ if [[ -z $dest ]]; then
   case "$host" in
     claude) dest="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" ;;
     codex) dest="$HOME/.agents/skills" ;;
-    opencode) dest="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills" ;;
   esac
 fi
 source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../skills" && pwd -P)

@@ -2,15 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 set -euo pipefail
 apply=0
-claude=0 codex=0 opencode=0 prerequisites=0
+claude=0 codex=0 prerequisites=0
 for arg in "$@"; do
   case "$arg" in
     --prerequisites-only) prerequisites=1 ;;
     --apply) apply=1 ;;
     --claude) claude=1 ;;
     --codex) codex=1 ;;
-    --opencode) opencode=1 ;;
-    -h|--help) echo 'Usage: bash bootstrap/unix.sh [--apply] [--prerequisites-only] [--claude] [--codex] [--opencode]'; exit 0 ;;
+    -h|--help) echo 'Usage: bash bootstrap/unix.sh [--apply] [--prerequisites-only] [--claude] [--codex]'; exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$arg" >&2; exit 2 ;;
   esac
 done
@@ -128,24 +127,6 @@ agent() {
   if (( apply )) && ! node_lts; then echo 'Node.js LTS and npm are required.' >&2; return 1; fi
   run npm install -g --prefix "$HOME/.local" "$2"
 }
-opencode_v2() {
-  local version
-  version=$(opencode --version) || return
-  printf '  OpenCode version: %s
-' "$version"
-  [[ $version =~ ^([Oo]pen[Cc]ode[[:space:]]+)?v?2\.[0-9]+\.[0-9]+([+-][a-zA-Z0-9.+-]+)?$ ]]
-}
-install_opencode() {
-  if has opencode; then
-    if ! opencode_v2; then
-      echo 'OpenCode v2 is required. Existing command was not replaced; choose the v2 binary on PATH and retry.' >&2
-      return 1
-    fi
-    return 0
-  fi
-  agent opencode @opencode/cli@2 || return
-  if (( apply )); then opencode_v2; fi
-}
 secrets_template() {
   local dir="$HOME/.agent-secrets"
   if [[ -L "$dir" || ( -e "$dir" && ! -d "$dir" ) ]]; then echo 'Refusing an unexpected secrets-folder entry.' >&2; return 1; fi
@@ -173,13 +154,10 @@ requested+=(pre-commit gitleaks actionlint)
 fi
 if (( claude )); then check_step agent claude @anthropic-ai/claude-code; requested+=(claude); fi
 if (( codex )); then check_step agent codex @openai/codex; requested+=(codex); fi
-if (( opencode )); then check_step install_opencode; requested+=(opencode); fi
 check_step secrets_template
 printf '\nVerification (current PATH):\n'
 for cmd in "${requested[@]}"; do
   if [[ "$cmd" == node ]] && has node && ! node_lts; then printf '  UNSUPPORTED node (or npm missing)
-'
-  elif [[ "$cmd" == opencode ]] && has opencode && ! opencode_v2 >/dev/null; then printf '  UNSUPPORTED opencode
 '
   elif has "$cmd"; then printf '  OK      %s\n' "$cmd"
   else printf '  MISSING %s\n' "$cmd"; if (( apply )); then failures=$((failures+1)); fi

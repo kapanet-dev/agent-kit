@@ -13,7 +13,7 @@ NODE = shutil.which('node')
 
 @unittest.skipUnless(BASH and NODE and os.name != 'nt', 'Requires Unix Bash and Node')
 class BootstrapTests(unittest.TestCase):
-    def run_fixture(self, major, opencode_version='2.4.5', *, apply=False, fail_uv=False):
+    def run_fixture(self, major, *, apply=False, fail_uv=False):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             bin_dir = root / 'bin'
@@ -37,15 +37,14 @@ echo unexpected-brew-command >> "$FIXTURE_LOG"; exit 93""")
             if not fail_uv:
                 executable('pre-commit', 'exit 0')
             executable('uv', 'echo uv-called >> "$FIXTURE_LOG"; exit 9')
-            executable('opencode', 'echo "opencode v$OPENCODE_FIXTURE"')
             executable('node', '''exec "$FIXTURE_NODE" -e '
 const process = {release: {lts: "Fixture"}, versions: {node: Number(globalThis.process.env.NODE_FIXTURE) + ".0.0"}, exit: globalThis.process.exit};
 eval(globalThis.process.argv[1]);' "$2"''')
             log = root / 'calls'
             env = dict(os.environ, HOME=str(home), PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
                        FIXTURE_LOG=str(log), BREW_PREFIX_FIXTURE=str(empty_prefix), FIXTURE_NODE=NODE, NODE_FIXTURE=str(major),
-                       OPENCODE_FIXTURE=opencode_version, NVM_DIR=str(root / 'isolated-nvm'))
-            args = [BASH, 'bootstrap/unix.sh', '--opencode']
+                       NVM_DIR=str(root / 'isolated-nvm'))
+            args = [BASH, 'bootstrap/unix.sh']
             if apply:
                 args.append('--apply')
             result = subprocess.run(args, cwd=ROOT, env=env, capture_output=True, text=True)
@@ -62,12 +61,6 @@ eval(globalThis.process.argv[1]);' "$2"''')
         self.assertIn('UNSUPPORTED node', eol.stdout)
         self.assertNotIn('brew  install  node', eol.stdout)
         self.assertNotIn('nvm install', eol.stdout)
-
-    def test_opencode_v1_is_never_replaced(self):
-        result = self.run_fixture(24, '1.9.0')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('UNSUPPORTED opencode', result.stdout)
-        self.assertNotIn('@opencode/cli', result.stdout)
 
     @unittest.skipIf(hasattr(os, 'geteuid') and os.geteuid() == 0, 'Apply intentionally refuses root')
     def test_failed_installer_is_nonzero(self):
@@ -88,19 +81,14 @@ class WindowsBootstrapTests(unittest.TestCase):
 function global:Test-FixtureNode {
     & $env:REAL_NODE -e 'const process = {release:{lts:true},versions:{node:globalThis.process.env.NODE_FIXTURE},exit:globalThis.process.exit}; eval(globalThis.process.argv[1]);' $args[1]
 }
-function global:Test-FixtureOpenCode {
-    $global:LASTEXITCODE = 0
-    'opencode v2.4.5'
-}
 function global:Get-Command {
     param($Name, $CommandType, $ErrorAction)
     $source = if ($Name -eq 'node.exe') { 'Test-FixtureNode' }
-    elseif ($Name -eq 'opencode') { 'Test-FixtureOpenCode' }
     else { 'Unexpected-Fixture-Command' }
     [pscustomobject]@{ Source = $source }
 }
 Set-Variable -Name HOME -Value $env:FIXTURE_HOME -Force
-& './bootstrap/windows.ps1' -OpenCode
+& './bootstrap/windows.ps1'
 if ($?) { exit 0 }; exit 1
 '''
         with tempfile.TemporaryDirectory() as work:
@@ -111,5 +99,4 @@ if ($?) { exit 0 }; exit 1
                                             cwd=ROOT, env=env, capture_output=True, text=True)
                     self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
                     self.assertIn('UNSUPPORTED node.exe' if expected else 'OK      node.exe', result.stdout)
-                    self.assertIn('OK      opencode (v2)', result.stdout)
                     self.assertFalse((Path(work) / '.agent-secrets').exists())

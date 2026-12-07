@@ -17,7 +17,7 @@ pip install pre-commit
 
 ## 권한과 되돌리기
 
-공개 훅 설치에는 저장소 쓰기 토큰이 필요하지 않습니다. 첫 실행 때 훅 저장소와 의존성을 내려받으며, 훅은 사용자 권한으로 파일을 읽거나 수정하고 네트워크로 전송할 수 있습니다. 전송 여부는 프레임워크가 아니라 개별 훅을 확인해야 합니다. `pre-commit uninstall`로 Git 훅부터 해제한 뒤 해당 환경에서 `pip uninstall pre-commit`을 실행합니다. 공유 설정과 훅이 고친 파일은 별개이므로 자동 삭제하지 않습니다.
+공개 훅 설치에는 저장소 쓰기 토큰이 필요하지 않습니다. 첫 실행 때 훅 저장소와 의존성을 내려받으며, 훅은 사용자 권한으로 파일을 읽거나 수정하고 네트워크로 전송할 수 있습니다. 전송 여부는 프레임워크가 아니라 개별 훅을 확인해야 합니다. `pre-commit uninstall --hook-type pre-commit`로 Git 훅부터 해제한 뒤 해당 환경에서 `pip uninstall pre-commit`을 실행합니다. 공유 설정과 훅이 고친 파일은 별개이므로 자동 삭제하지 않습니다.
 
 [공식 설치·사용 안내](https://pre-commit.com/) · [공식 저장소·라이선스](https://github.com/pre-commit/pre-commit)
 

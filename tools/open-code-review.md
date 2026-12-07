@@ -15,7 +15,7 @@ npm install -g @alibaba-group/open-code-review
 
 1. 네이티브 모드에서는 `ocr config provider`로 승인된 엔드포인트를 정하고 `ocr config model`로 모델을 선택합니다.
 2. 예를 들어 `ocr review --from main`은 현재 브랜치가 `main`에서 갈라진 뒤의 변경을 검토합니다. 인자 없는 `ocr review`는 미추적 파일까지 읽으므로 먼저 범위를 확인합니다.
-3. Claude Code·Codex·Cursor 등에서는 [Agent Skills](https://github.com/alibaba/open-code-review#agent-skills)를, opencode에서는 [별도 통합 안내](https://github.com/alibaba/open-code-review/blob/main/plugins/open-code-review/opencode/README.md)를 따릅니다. 위임 모드는 OCR 전용 키 대신 호스트의 모델과 인증을 사용합니다.
+3. Claude Code와 Codex의 통합은 [공식 플러그인 안내](https://github.com/alibaba/open-code-review/tree/main/plugins/open-code-review)를 따릅니다. 위임 모드는 OCR 전용 키 대신 호스트의 모델과 인증을 사용합니다.
 
 ## 권한과 되돌리기
 

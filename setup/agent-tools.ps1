@@ -2,7 +2,7 @@
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('claude','codex','opencode','copilot-cli','pi')][string]$Agent,
+    [Parameter(Mandatory)][ValidateSet('claude','codex')][string]$Agent,
     [Parameter(Mandatory)][ValidateSet('tokeneconomizer','ccusage','open-code-review','repomix','gitleaks','pre-commit','actionlint','agents-md')][string[]]$Tool,
     [string]$Repo,
     [switch]$Apply
@@ -14,20 +14,22 @@ foreach ($name in $Tool) { $arguments += @('--tool', $name) }
 if ($Repo) { $arguments += @('--repo', $Repo) }
 if ($Apply) { $arguments += '--apply' }
 if ($env:AGENT_KIT_PYTHON) {
-    & $env:AGENT_KIT_PYTHON -B $engine @arguments
+    & $env:AGENT_KIT_PYTHON -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
+    if ($LASTEXITCODE -ne 0) { throw 'AGENT_KIT_PYTHON must select Python 3.10+.' }
+    & $env:AGENT_KIT_PYTHON -I -B $engine @arguments
     exit $LASTEXITCODE
 }
 if (Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue) {
-    & python.exe -c 'import sys; sys.exit(sys.version_info < (3, 10))'
+    & python.exe -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
     if ($LASTEXITCODE -eq 0) {
-        & python.exe -B $engine @arguments
+        & python.exe -I -B $engine @arguments
         exit $LASTEXITCODE
     }
 }
 if (Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue) {
-    & py.exe -3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'
+    & py.exe -3 -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
     if ($LASTEXITCODE -eq 0) {
-        & py.exe -3 -B $engine @arguments
+        & py.exe -3 -I -B $engine @arguments
         exit $LASTEXITCODE
     }
 }

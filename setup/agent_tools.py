@@ -12,7 +12,8 @@ import subprocess
 import sys
 import tempfile
 
-HOSTS = ('claude', 'codex', 'opencode', 'copilot-cli', 'pi')
+WINDOWS = os.name == 'nt'
+HOSTS = ('claude', 'codex')
 TOOLS = ('tokeneconomizer', 'ccusage', 'open-code-review', 'repomix',
          'gitleaks', 'pre-commit', 'actionlint', 'agents-md')
 HOME = Path.home()
@@ -21,18 +22,32 @@ TE_ID = 'tokeneconomizer@tokeneconomizer'
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+def resolve_executable(name):
+    if WINDOWS and name in HOSTS:
+        return shutil.which(name + '.exe') or shutil.which(name)
+    return shutil.which(name)
+
+
 def command(args, *, cwd=None, capture=False):
-    exe = shutil.which(args[0])
+    exe = resolve_executable(args[0])
     if not exe:
         raise ValueError(f'Missing prerequisite: {args[0]}')
     # Windows npm shims are batch files. Keep their arguments static and never
     # pass user-controlled paths to them. Native Git/host commands take argv.
-    if os.name == 'nt' and exe.lower().endswith(('.cmd', '.bat')):
+    if WINDOWS and is_batch_shim(exe):
         if any(not re.fullmatch(r'[a-zA-Z0-9_@./:=+\-]+', a) for a in args[1:]):
             raise ValueError(f'Unsafe arguments for Windows command shim: {args[0]}; use a native binary')
     return subprocess.run([exe, *args[1:]], cwd=cwd, check=True, text=True,
                           stdout=subprocess.PIPE if capture else None,
                           encoding='utf-8', errors='replace').stdout
+
+
+def is_batch_shim(path):
+    return bool(path and path.lower().endswith(('.cmd', '.bat')))
+
+
+def powershell_literal(value):
+    return "'" + str(value).replace("'", "''") + "'"
 
 
 def configured(env, default):
@@ -59,7 +74,7 @@ class Setup:
 
     def plan(self, args, *, cwd=None):
         prefix = f'(in {cwd}) ' if cwd else ''
-        display = subprocess.list2cmdline(args) if os.name == 'nt' else shlex.join(args)
+        display = subprocess.list2cmdline(args) if WINDOWS else shlex.join(args)
         print(f'  {prefix}{display}', flush=True)
         if self.apply:
             command(args, cwd=cwd)
@@ -79,56 +94,29 @@ class Setup:
     def tokeneconomizer(self):
         host = self.options.host
         clone = configured('AGENT_KIT_HOME', HOME / '.agent-kit') / 'TokenEconomizer'
-        if host == 'pi':
-            source = 'git:github.com/microsoft/TokenEconomizer'
-            config = configured('PI_CODING_AGENT_DIR', HOME / '.pi' / 'agent')
-            self.changes(config / 'settings.json', config / 'git')
-            if self.apply and source in command(['pi', 'list'], cwd=HOME, capture=True):
-                print('  Keep existing Pi package'); return
-            self.plan(['pi', 'install', source], cwd=HOME)
-            if self.apply and source not in command(['pi', 'list'], cwd=HOME, capture=True):
-                raise ValueError('Pi package was not registered')
-            print('  Verify in a new Pi session: /te status'); return
-        if host == 'opencode':
-            config = configured('XDG_CONFIG_HOME', HOME / '.config') / 'opencode'
-            link = config / 'plugins' / 'tokeneconomizer.ts'
-            self.changes(clone, link)
-            if os.path.lexists(link):
-                if not link.is_file():
-                    raise ValueError(f'Broken or conflicting plugin entry: {link}')
-                print(f'  Keep existing: {link}'); return
-            if self.apply and not shutil.which('opencode'):
-                raise ValueError('OpenCode is not on PATH')
-            self.checkout(clone)
-            source = clone / 'plugin' / 'opencode' / 'tokeneconomizer.ts'
-            print(f'  Symlink: {link} -> {source}')
-            if self.apply:
-                if not source.is_file():
-                    raise ValueError('Plugin entry is missing in the upstream clone')
-                link.parent.mkdir(parents=True, exist_ok=True)
-                link.symlink_to(source)
-                if not link.is_file():
-                    raise ValueError('Plugin link verification failed')
-            print('  Restart OpenCode, send a prompt and verify with te --host opencode status'); return
-        exe = 'copilot' if host == 'copilot-cli' else host
+        exe = host
         if host == 'claude':
             config = configured('CLAUDE_CONFIG_DIR', HOME / '.claude')
             paths = (config / 'settings.json', config / 'plugins' / 'known_marketplaces.json',
                      config / 'plugins' / 'installed_plugins.json', config / 'plugins' / 'cache')
-        elif host == 'codex':
+        else:
             config = configured('CODEX_HOME', HOME / '.codex')
             paths = (config / 'config.toml', config / 'plugins', config / '.tmp')
-        else:
-            config = configured('COPILOT_HOME', HOME / '.copilot')
-            paths = (config / 'config.json', config / 'installed-plugins', config / 'marketplaces')
         self.changes(clone, *paths)
         # Run outside the target repo so project plugin settings are not selected.
         inventory = [exe, 'plugin', 'list']
         markets = [exe, 'plugin', 'marketplace', 'list']
         verb = 'add' if host == 'codex' else 'install'
+        launcher = resolve_executable(exe)
+        if self.apply and self.has_plugin(host, inventory):
+            print('  Keep existing plugin (enabled or disabled)')
+            return
+        if WINDOWS and (not launcher or is_batch_shim(launcher)):
+            self.manual_marketplace(exe, launcher, clone, verb)
+            if self.apply:
+                raise ValueError('Marketplace registration requires a native executable or the manual steps above')
+            return
         if self.apply:
-            if self.has_plugin(host, inventory):
-                print('  Keep existing plugin (enabled or disabled)'); return
             if host == 'codex':
                 data = json.loads(command([*markets, '--json'], cwd=HOME, capture=True))
                 matching = [item for item in data['marketplaces'] if item['name'] == 'tokeneconomizer']
@@ -153,6 +141,22 @@ class Setup:
         if self.apply and not self.has_plugin(host, inventory):
             raise ValueError('Plugin registration could not be verified; check the host inventory')
         print('  Restart host and review any trust/hook prompts manually; use the status command in the guide.')
+
+    @staticmethod
+    def manual_marketplace(exe, launcher, clone, verb):
+        shell_exe = '& ' + powershell_literal(launcher or exe)
+        print('  Windows manual steps if only an npm batch shim is available (no clone is made by the kit):')
+        print(f'  1. Inspect {shell_exe} plugin marketplace list; stop if the name points elsewhere.')
+        if not os.path.lexists(clone):
+            print('  2. Clone only if it does not already exist:')
+            print(f'     New-Item -ItemType Directory -Force -Path {powershell_literal(clone.parent)}')
+            print(f'     git clone {TE_SOURCE} {powershell_literal(clone)}')
+        else:
+            print(f'  2. Verify that the existing clone is the reviewed official checkout: {clone}')
+        print('  3. Run from your home directory; skip marketplace add if the exact clone is already registered:')
+        print(f'     {shell_exe} plugin marketplace add {powershell_literal(clone)}')
+        print(f'     {shell_exe} plugin {verb} {TE_ID}')
+        print(f'  4. Verify with {shell_exe} plugin list; rerun the original apply command to resume.')
 
     @staticmethod
     def has_plugin(host, inventory):
@@ -206,7 +210,7 @@ class Setup:
                 bin_path = command(['uv', 'tool', 'dir', '--bin'], capture=True).strip()
                 os.environ['PATH'] = bin_path + os.pathsep + os.environ.get('PATH', '')
         self.package('pre-commit', ['uv', 'tool', 'install', 'pre-commit'], ['--version'])
-        self.plan(['pre-commit', 'install'], cwd=self.repo)
+        self.plan(['pre-commit', 'install', '--hook-type', 'pre-commit'], cwd=self.repo)
         if self.apply and not hook.is_file():
             raise ValueError(f'Hook not found after installation: {hook}')
 
@@ -256,6 +260,12 @@ class Setup:
                       else 'github.com/rhysd/actionlint/cmd/actionlint')
             self.changes('Homebrew prefix' if sys.platform == 'darwin' else 'Go bin and module cache; no host config')
             args = ['brew', 'install', tool] if sys.platform == 'darwin' else ['go', 'install', module + '@latest']
+            if tool == 'actionlint' and sys.platform != 'darwin' and not shutil.which(tool) and not shutil.which('go'):
+                print('  Install Go or download the matching archive from https://github.com/rhysd/actionlint/releases, '
+                      'extract actionlint into a directory already on PATH, then run actionlint -version.')
+                if self.apply:
+                    raise ValueError('Install Go or the official actionlint binary before applying')
+                return
             if self.apply and tool == 'actionlint' and sys.platform != 'darwin' and not shutil.which(tool):
                 gobin, gopath, gomodcache = command(['go', 'env', 'GOBIN', 'GOPATH', 'GOMODCACHE'], capture=True).splitlines()
                 bindir = gobin or str(Path(gopath.split(os.pathsep)[0]) / 'bin')
