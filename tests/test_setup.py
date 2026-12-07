@@ -159,8 +159,7 @@ class SetupTests(unittest.TestCase):
             root = Path(folder)
             shutil.copyfile(ROOT / 'kit.sh', root / 'kit.sh')
             (root / 'bootstrap').mkdir()
-            (root / 'bootstrap' / 'unix.sh').write_text('echo entered > bootstrap-entered
-', encoding='utf-8')
+            (root / 'bootstrap' / 'unix.sh').write_text('echo entered > bootstrap-entered\n', encoding='utf-8')
             env = dict(os.environ, AGENT_KIT_PYTHON='./missing-python')
             result = subprocess.run([bash, './kit.sh', '--host', 'codex', '--tool', 'repomix', '--apply'],
                                     cwd=root, env=env, capture_output=True)
