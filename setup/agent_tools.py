@@ -144,7 +144,7 @@ class Setup:
 
     @staticmethod
     def manual_marketplace(exe, launcher, clone, verb):
-        shell_exe = '& ' + powershell_literal(launcher or exe)
+        shell_exe = '& ' + powershell_literal(Path(launcher).resolve() if launcher else exe)
         print('  Windows manual steps if only an npm batch shim is available (no clone is made by the kit):')
         print(f'  1. Inspect {shell_exe} plugin marketplace list; stop if the name points elsewhere.')
         if not os.path.lexists(clone):
@@ -243,16 +243,26 @@ class Setup:
         elif tool in ('open-code-review', 'repomix'):
             package = '@alibaba-group/open-code-review' if tool == 'open-code-review' else 'repomix'
             exe = 'ocr' if tool == 'open-code-review' else tool
-            self.changes('npm global prefix and cache (as configured by npm); no host config')
+            install = ['npm', 'install', '-g']
+            if WINDOWS:
+                self.changes('npm global prefix (as configured by npm); no host config')
+            else:
+                prefix = HOME / '.local'
+                bindir = prefix / 'bin'
+                install += ['--prefix', str(prefix)]
+                self.changes(prefix, bindir)
+                if self.apply:
+                    os.environ['PATH'] = str(bindir) + os.pathsep + os.environ.get('PATH', '')
             if self.apply and not shutil.which(exe):
-                for key in ('prefix', 'cache'):
+                keys = ('prefix', 'cache') if WINDOWS else ('cache',)
+                for key in keys:
                     self.changes(command(['npm', 'config', 'get', key], capture=True).strip())
             if self.apply and tool == 'open-code-review' and not shutil.which(exe):
                 text = command(['git', '--version'], capture=True)
                 version = re.search(r'(\d+)\.(\d+)', text)
                 if not version or tuple(map(int, version.groups())) < (2, 41):
                     raise ValueError('Open Code Review requires Git 2.41 or newer')
-            self.package(exe, ['npm', 'install', '-g', package], ['--version'])
+            self.package(exe, [*install, package], ['--version'])
             if tool == 'open-code-review':
                 print('  Optional host integration and provider setup are manual; see the catalogue.')
         elif tool in ('gitleaks', 'actionlint'):

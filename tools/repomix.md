@@ -32,3 +32,5 @@ bash setup/agent-tools.sh --host codex --tool repomix
 ```powershell
 .\setup\agent-tools.ps1 -Agent codex -Tool repomix
 ```
+
+Unix 0단계 npm 설치 위치는 `~/.local`입니다. 다른 세션에서는 필요시 `~/.local/bin`을 PATH에 추가하고, 이 방식으로 설치한 패키지를 제거할 때는 `npm uninstall -g --prefix "$HOME/.local" <package>`를 사용합니다.

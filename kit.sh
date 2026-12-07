@@ -46,21 +46,22 @@ if ! python_bin=$(type -P -- "$requested_python") ||
 fi
 python_bin="$python_dir/${python_bin##*/}"
 printf '\n1) Prerequisites\n'
-bash "$root/bootstrap/unix.sh" "${bootstrap[@]}"
-# Match the bootstrap child process's user-local PATH in the following stages.
-export PATH="$HOME/.local/bin:$PATH"
 if (( apply )); then
-  if [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null; then
-    if path=$(brew --prefix node@24) && [[ -x "$path/bin/node" ]]; then
-      export PATH="$path/bin:$PATH"
-    fi
-  elif [[ -s ${NVM_DIR:-$HOME/.nvm}/nvm.sh ]]; then
-    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-    set +u
-    # shellcheck disable=SC1091
-    if . "$NVM_DIR/nvm.sh" --no-use && nvm use --lts >/dev/null 2>&1; then :; fi
-    set -u
+  node_handoff=$(mktemp)
+  trap 'rm -f -- "$node_handoff"' EXIT
+  bash "$root/bootstrap/unix.sh" "${bootstrap[@]}" --report-node-dir 3>"$node_handoff"
+  if ! IFS= read -r node_dir < "$node_handoff" || [[ ! -x "$node_dir/node" && ! -x "$node_dir/node.exe" ]]; then
+    echo 'Bootstrap did not report a usable Node installation.' >&2
+    exit 1
   fi
+  export PATH="$node_dir:$HOME/.local/bin:$PATH"
+  if ! command -v npm >/dev/null || ! node -e 'process.exit(process.release.lts && [22, 24, 26].includes(Number(process.versions.node.split(".")[0])) ? 0 : 1)'; then
+    echo 'The selected Node/npm is not supported.' >&2
+    exit 1
+  fi
+else
+  bash "$root/bootstrap/unix.sh" "${bootstrap[@]}"
+  export PATH="$HOME/.local/bin:$PATH"
 fi
 printf '\n2) Step 0: agent tools\n'
 AGENT_KIT_PYTHON="$python_bin" bash "$root/setup/agent-tools.sh" "${original[@]}"

@@ -101,7 +101,12 @@ class SetupTests(unittest.TestCase):
                 args = ('--host', 'codex', '--tool', 'tokeneconomizer')
                 result, output, errors = self.invoke(*args)
                 self.assertEqual(result, 0, errors)
-                self.assertIn(f"& '{launcher}' plugin marketplace add '{clone}'", output)
+                line = next(line.strip() for line in output.splitlines() if ' plugin marketplace add ' in line)
+                left, right = line.split(' plugin marketplace add ', 1)
+                self.assertTrue(left.startswith("& '") and left.endswith("'"))
+                self.assertTrue(right.startswith("'") and right.endswith("'"))
+                self.assertEqual(Path(left[3:-1]).resolve(), Path(launcher).resolve())
+                self.assertEqual(Path(right[1:-1]).resolve(), clone.resolve())
                 self.assertIn('rerun the original apply command', output)
                 run.assert_not_called()
                 result, _, errors = self.invoke(*args, '--apply')
@@ -213,3 +218,88 @@ if ($env:FAIL_PREVIEW -and $result -ne 31) { throw 'Expected failed preview' }
                                             cwd=root, env=env, capture_output=True)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     self.assertIn(b'Environment restored', result.stdout)
+
+    def test_unix_npm_packages_install_and_verify_in_user_prefix(self):
+        for tool, name, package in [('repomix', 'repomix', 'repomix'),
+                                    ('open-code-review', 'ocr', '@alibaba-group/open-code-review')]:
+            with self.subTest(tool=tool), tempfile.TemporaryDirectory() as folder:
+                home = Path(folder)
+                expected_bin = str(home / '.local' / 'bin')
+                calls = []
+
+                def run(args, **kwargs):
+                    self.assertEqual(os.environ['PATH'].split(os.pathsep)[0], expected_bin)
+                    calls.append(args)
+                    return 'git version 2.49' if args[0] == 'git' else 'fake cache'
+
+                with patch.object(ENGINE, 'WINDOWS', False), patch.object(ENGINE, 'HOME', home), \
+                        patch.dict(os.environ), patch.object(ENGINE.shutil, 'which', return_value=None), \
+                        patch.object(ENGINE, 'command', side_effect=run):
+                    code, _, errors = self.invoke('--host', 'codex', '--tool', tool, '--apply')
+                    self.assertEqual(code, 0, errors)
+                self.assertIn(['npm', 'install', '-g', '--prefix', str(home / '.local'), package], calls)
+                self.assertEqual(calls[-1], [name, '--version'])
+
+    @unittest.skipUnless(os.name == 'nt', 'Requires Windows PowerShell')
+    def test_guided_preview_falls_back_to_py_launcher(self):
+        import shutil
+        import subprocess
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copyfile(ROOT / 'kit.ps1', root / 'kit.ps1')
+            for directory, file, params in [
+                ('bootstrap', 'windows.ps1', '[switch]$PrerequisitesOnly,[switch]$Apply,[switch]$Claude'),
+                ('setup', 'agent-tools.ps1', '$Agent,$Tool,$Repo,[switch]$Apply'),
+                ('install', 'link-skills.ps1', '$Agent,[switch]$Apply'),
+            ]:
+                (root / directory).mkdir()
+                (root / directory / file).write_text(f'param({params})\n', encoding='utf-8')
+            wrapper = '''
+Remove-Item Env:AGENT_KIT_PYTHON -ErrorAction SilentlyContinue
+function python.exe { $global:LASTEXITCODE = 1; 'old-python' }
+function py.exe { $global:LASTEXITCODE = 0; 'new-python' }
+function Get-Command { param($Name,$CommandType,$ErrorAction); return $true }
+& './kit.ps1' -Agent claude -Tool repomix
+exit $LASTEXITCODE
+'''
+            result = subprocess.run(['powershell.exe', '-NoProfile', '-Command', wrapper],
+                                    cwd=root, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn(b'old-python', result.stdout)
+            self.assertIn(b'new-python', result.stdout)
+            self.assertIn(b'3) Skills', result.stdout)
+
+    @unittest.skipIf(os.name == 'nt', 'Requires Unix executable fixtures')
+    def test_guided_apply_reuses_bootstrap_node_without_loading_nvm(self):
+        import shutil
+        import subprocess
+        import sys
+        bash = shutil.which('bash')
+        if not bash:
+            self.skipTest('Requires Bash')
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copyfile(ROOT / 'kit.sh', root / 'kit.sh')
+            for name in ('bootstrap', 'setup', 'install', 'selected-node', 'nvm'):
+                (root / name).mkdir()
+            for name in ('node', 'npm'):
+                path = root / 'selected-node' / name
+                path.write_text('#!/bin/sh\nexit "${FIXTURE_NODE_EXIT:-0}"\n', encoding='utf-8')
+                path.chmod(0o755)
+            files = {
+                'bootstrap/unix.sh': 'printf "%s\\n" "$PWD/selected-node" >&3',
+                'setup/agent-tools.sh': 'test "$(command -v node)" = "$PWD/selected-node/node" && touch entered-setup',
+                'install/link-skills.sh': 'exit 0',
+                'nvm/nvm.sh': 'touch entered-nvm',
+            }
+            for name, body in files.items():
+                (root / name).write_text(body + '\n', encoding='utf-8')
+            for status in ('1', '0'):
+                with self.subTest(status=status):
+                    env = dict(os.environ, AGENT_KIT_PYTHON=sys.executable, HOME=folder,
+                               NVM_DIR=str(root / 'nvm'), FIXTURE_NODE_EXIT=status)
+                    result = subprocess.run([bash, 'kit.sh', '--host', 'codex', '--tool', 'repomix', '--apply'],
+                                            cwd=root, env=env, capture_output=True)
+                    self.assertEqual(result.returncode, int(status), result.stdout + result.stderr)
+                    self.assertFalse((root / 'entered-nvm').exists())
+                    self.assertEqual((root / 'entered-setup').exists(), status == '0')

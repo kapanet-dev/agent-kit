@@ -75,3 +75,5 @@ Claude Code와 Codex만 지원·검증합니다. 다른 호스트도 도구나 �
 | [windows-shell-pitfalls](skills/windows-shell-pitfalls/SKILL.md) | Windows 쉘·경로·인코딩 문제 대응 |
 
 [도구 목록](tools/README.md) · [스킬 설치 위치](install/README.md) · [기여 안내](CONTRIBUTING.md) · [보안 신고](SECURITY.md) · [AGPL-3.0-only](LICENSE)
+
+Unix 0단계 npm 설치 위치는 `~/.local`입니다. 다른 세션에서는 필요시 `~/.local/bin`을 PATH에 추가하고, 이 방식으로 설치한 패키지를 제거할 때는 `npm uninstall -g --prefix "$HOME/.local" <package>`를 사용합니다.

@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 set -euo pipefail
 apply=0
-claude=0 codex=0 prerequisites=0
+claude=0 codex=0 prerequisites=0 report_node_dir=0
 for arg in "$@"; do
   case "$arg" in
     --prerequisites-only) prerequisites=1 ;;
+    --report-node-dir) report_node_dir=1 ;;
     --apply) apply=1 ;;
     --claude) claude=1 ;;
     --codex) codex=1 ;;
@@ -164,3 +165,7 @@ for cmd in "${requested[@]}"; do
   fi
 done
 (( failures == 0 ))
+if (( apply && report_node_dir )); then
+  selected_node=$(type -P node)
+  cd -- "$(dirname -- "$selected_node")" && pwd -L >&3
+fi

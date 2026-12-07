@@ -11,14 +11,22 @@ $ErrorActionPreference = 'Stop'
 if (($Tool -contains 'pre-commit' -or $Tool -contains 'agents-md') -and -not $Repo) {
     throw '-Repo is required for pre-commit or agents-md.'
 }
+$pythonOK = $false
+$versionProbe = 'import sys; sys.exit(sys.version_info < (3, 10))'
 if ($env:AGENT_KIT_PYTHON) {
-    & $env:AGENT_KIT_PYTHON -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
-} elseif (Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue) {
-    & python.exe -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
-} elseif (Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue) {
-    & py.exe -3 -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
-} else { throw 'Install Python 3.10+ or set AGENT_KIT_PYTHON before running the kit.' }
-if ($LASTEXITCODE -ne 0) { throw 'Python 3.10+ is required; set AGENT_KIT_PYTHON to select it.' }
+    & $env:AGENT_KIT_PYTHON -I -B -c $versionProbe
+    $pythonOK = ($LASTEXITCODE -eq 0)
+} else {
+    if (Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue) {
+        & python.exe -I -B -c $versionProbe
+        $pythonOK = ($LASTEXITCODE -eq 0)
+    }
+    if (-not $pythonOK -and (Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue)) {
+        & py.exe -3 -I -B -c $versionProbe
+        $pythonOK = ($LASTEXITCODE -eq 0)
+    }
+}
+if (-not $pythonOK) { throw 'Python 3.10+ is required; set AGENT_KIT_PYTHON to select it.' }
 $bootstrap = @{ PrerequisitesOnly = $true; Apply = $Apply }
 $setup = @{ Agent = $Agent; Tool = $Tool; Repo = $Repo; Apply = $Apply }
 $skills = @{ Apply = $Apply }

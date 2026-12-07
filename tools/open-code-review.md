@@ -42,3 +42,5 @@ bash setup/agent-tools.sh --host codex --tool open-code-review
 ```
 
 설치는 npm CLI에서 끝납니다. 실제 리뷰 실행·호스트 통합·공급자 설정은 하지 않습니다. [호스트별 문서](https://github.com/alibaba/open-code-review/tree/main/plugins/open-code-review)를 따르세요.
+
+Unix 0단계 npm 설치 위치는 `~/.local`입니다. 다른 세션에서는 필요시 `~/.local/bin`을 PATH에 추가하고, 이 방식으로 설치한 패키지를 제거할 때는 `npm uninstall -g --prefix "$HOME/.local" <package>`를 사용합니다.
