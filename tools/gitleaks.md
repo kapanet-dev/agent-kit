@@ -9,10 +9,6 @@ Git 이력의 변경에서 키와 비밀번호로 의심되는 문자열을 찾�
 
 [공식 설치 예](https://github.com/gitleaks/gitleaks#installing)(Homebrew):
 
-```sh
-brew install gitleaks
-```
-
 저장소 루트에서 `gitleaks git --redact .`로 기본 규칙을 사용해 이력을 검사하고 출력의 민감 값을 가립니다. 커밋되지 않은 파일까지 검사했다는 뜻은 아닙니다. 탐지되면 파일·커밋 위치를 확인하고 실제 키라면 노출된 키부터 폐기합니다. 예외는 필요한 항목만 검토 후 추가합니다.
 
 ## 권한과 되돌리기
@@ -23,14 +19,69 @@ brew install gitleaks
 
 ## 0단계에서 선택하기
 
-확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+[빠른 시작](../README.md#빠른-시작)의 준비물·내려받기 블록을 먼저 실행하세요. 이후 해당 셸의 블록을 순서대로 복사하세요.
 
-```bash
-bash setup/agent-tools.sh --host codex --tool gitleaks
-```
+macOS는 Homebrew를 사용합니다. Windows에서는 CLI가 없으면 WinGet으로 설치합니다. Debian/Ubuntu는 배포판에서 패키지를 제공해야 합니다.
+
+### 미리보기
+
+**PowerShell**
 
 ```powershell
-.\setup\agent-tools.ps1 -Agent codex -Tool gitleaks
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool gitleaks
 ```
 
-Windows/Linux에서 CLI가 없다면 [공식 바이너리](https://github.com/gitleaks/gitleaks/releases)를 설치한 뒤 재실행합니다. 제거는 해당 바이너리 및 자신이 추가한 PATH 항목에만 적용하세요.
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool gitleaks
+```
+
+### 적용
+
+**PowerShell**
+
+```powershell
+if (-not (Get-Command gitleaks -ErrorAction SilentlyContinue)) { winget install --id Gitleaks.Gitleaks --exact --source winget --accept-package-agreements --accept-source-agreements }
+$env:Path += ";$([Environment]::GetEnvironmentVariable('Path','User'));$([Environment]::GetEnvironmentVariable('Path','Machine'))"
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool gitleaks -Apply
+```
+
+**Bash / Zsh**
+
+```bash
+if [ "$(uname -s)" = Linux ] && ! command -v gitleaks >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y gitleaks; fi
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool gitleaks --apply
+```
+
+버전 번호가 표시됩니다.
+
+### 검증
+
+**PowerShell**
+
+```powershell
+gitleaks version
+```
+
+**Bash / Zsh**
+
+```bash
+gitleaks version
+```
+
+이미 설치되어 있던 도구는 그대로 두고, 위 절차로 추가한 항목만 제거하세요.
+
+### 제거
+
+**PowerShell**
+
+```powershell
+if (Get-Command gitleaks -ErrorAction SilentlyContinue) { winget uninstall --id Gitleaks.Gitleaks --exact }
+```
+
+**Bash / Zsh**
+
+```bash
+if [ "$(uname -s)" = Darwin ]; then if brew list --versions gitleaks >/dev/null 2>&1; then brew uninstall gitleaks; fi; elif command -v gitleaks >/dev/null 2>&1; then sudo apt-get remove -y gitleaks; fi
+```

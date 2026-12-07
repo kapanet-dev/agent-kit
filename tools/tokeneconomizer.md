@@ -9,12 +9,6 @@
 
 Python 3.10 이상과 인증된 호스트가 필요합니다. [공식 설치 예](https://github.com/microsoft/TokenEconomizer#install) 중 사용하는 호스트 하나만 선택합니다. Claude Code의 경우:
 
-```sh
-git clone https://github.com/microsoft/TokenEconomizer.git
-claude plugin marketplace add "$PWD/TokenEconomizer"
-claude plugin install tokeneconomizer@tokeneconomizer
-```
-
 Claude Code는 복제본을 유지해야 합니다. 코드를 검토한 뒤 신뢰할 프로젝트에서 `/tokeneconomizer:status`로 작동 여부를 확인하고, 최초 설치와 호스트 업데이트 후 `/tokeneconomizer:toolprune refresh-catalog`로 도구 목록을 갱신합니다. Codex는 같은 저장소의 Codex용 설치 절차와 훅 검토가 별도로 필요합니다.
 
 ## 권한과 되돌리기
@@ -31,14 +25,74 @@ Claude Code에서 일시 중지하려면 `TE_DISABLE=1 claude`로 시작합니�
 
 ## 0단계에서 선택하기
 
-확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+[빠른 시작](../README.md#빠른-시작)의 준비물·내려받기 블록을 먼저 실행하세요. 이후 해당 셸의 블록을 순서대로 복사하세요.
 
-```bash
-bash setup/agent-tools.sh --host codex --tool tokeneconomizer
-```
+Windows 예시는 Claude Code, Bash 예시는 Codex입니다. Windows npm 래퍼만 있다면 미리보기가 출력하는 PowerShell 등록 명령을 순서대로 복사한 뒤 적용 블록을 재실행하세요. 마켓플레이스 이름이 다른 소스를 가리키면 중단하세요. 코드와 훅을 검토한 뒤 신뢰할 때만 승인합니다.
+
+### 미리보기
+
+**PowerShell**
 
 ```powershell
-.\setup\agent-tools.ps1 -Agent codex -Tool tokeneconomizer
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool tokeneconomizer
 ```
 
-`codex` 대신 `claude`를 선택할 수 있습니다. Claude Code는 `plugin marketplace add` 후 `plugin install`, Codex는 `plugin marketplace add` 후 `plugin add`를 사용합니다. Codex 훅 신뢰 승인은 자동화하지 않습니다. 제거할 때는 [호스트별 공식 안내](https://github.com/microsoft/TokenEconomizer/blob/main/plugin/README.md)대로 가지치기를 먼저 복구한 다음 `plugin uninstall`(Claude Code) 또는 `plugin remove`(Codex)와 `plugin marketplace remove tokeneconomizer`를 실행하세요. 다른 호스트가 같은 복제본을 쓰는지 확인한 뒤에만 복제본을 제거하세요.
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool tokeneconomizer
+```
+
+### 적용
+
+**PowerShell**
+
+```powershell
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool tokeneconomizer -Apply
+```
+
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool tokeneconomizer --apply
+```
+
+플러그인 ID `tokeneconomizer@tokeneconomizer`가 표시됩니다. Claude Code에서 `/tokeneconomizer:status`, Codex에서 `$tokeneconomizer:status`를 입력해 동작을 확인하세요.
+
+### 검증
+
+**PowerShell**
+
+```powershell
+$env:Path = "$env:APPDATA\npm;$HOME\.local\agent-cli;$env:Path"
+claude plugin list | Select-String -SimpleMatch 'tokeneconomizer@tokeneconomizer'
+```
+
+**Bash / Zsh**
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+codex plugin list --json | python3 -I -B -c 'import json, sys; print(*[p["pluginId"] for p in json.load(sys.stdin)["installed"] if p["pluginId"] == "tokeneconomizer@tokeneconomizer"], sep=chr(10))'
+```
+
+이미 설치되어 있던 도구는 그대로 두고, 위 절차로 추가한 항목만 제거하세요.
+
+가지치기를 사용했다면 제거 전에 [공식 복구 절차](https://github.com/microsoft/TokenEconomizer/blob/main/plugin/README.md)를 적용하세요. 복제본·학습 상태는 자동 삭제하지 않습니다.
+
+### 제거
+
+**PowerShell**
+
+```powershell
+$env:Path = "$env:APPDATA\npm;$HOME\.local\agent-cli;$env:Path"
+if (claude plugin list | Select-String -SimpleMatch 'tokeneconomizer@tokeneconomizer') { claude plugin uninstall tokeneconomizer@tokeneconomizer }
+if (claude plugin marketplace list | Select-String -Pattern '^\s*\S+\s+tokeneconomizer\s*$') { claude plugin marketplace remove tokeneconomizer }
+```
+
+**Bash / Zsh**
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+if codex plugin list --json | python3 -I -B -c 'import json, sys; sys.exit(not any(p["pluginId"] == "tokeneconomizer@tokeneconomizer" for p in json.load(sys.stdin)["installed"]))'; then codex plugin remove tokeneconomizer@tokeneconomizer; fi
+if codex plugin marketplace list --json | python3 -I -B -c 'import json, sys; sys.exit(not any(p["name"] == "tokeneconomizer" for p in json.load(sys.stdin)["marketplaces"]))'; then codex plugin marketplace remove tokeneconomizer; fi
+```

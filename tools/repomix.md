@@ -9,10 +9,6 @@
 
 [공식 README](https://github.com/yamadashy/repomix)의 전역 설치 명령:
 
-```sh
-npm install -g repomix
-```
-
 먼저 저장소의 Repomix 설정에 실행할 명령이 있는지 검토합니다. 신뢰할 수 있는 설정임을 확인한 뒤 저장소 루트에서 `repomix --include "src/**/*.ts" --compress`로 TypeScript 소스의 구조만 모읍니다. 기본 출력 `repomix-output.xml`을 열어 대상 파일과 누락된 본문을 확인합니다. 구현 세부가 필요한 리뷰에는 압축이 적합하지 않을 수 있습니다.
 
 ## 권한과 되돌리기
@@ -23,14 +19,66 @@ npm install -g repomix
 
 ## 0단계에서 선택하기
 
-확인일: 2026-12-07. 첫 실행은 미리보기입니다. 검토 뒤 각각 `--apply` / `-Apply`를 붙입니다.
+[빠른 시작](../README.md#빠른-시작)의 준비물·내려받기 블록을 먼저 실행하세요. 이후 해당 셸의 블록을 순서대로 복사하세요.
 
-```bash
-bash setup/agent-tools.sh --host codex --tool repomix
-```
+### 미리보기
+
+**PowerShell**
 
 ```powershell
-.\setup\agent-tools.ps1 -Agent codex -Tool repomix
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool repomix
 ```
 
-Unix 0단계 npm 설치 위치는 `~/.local`입니다. 다른 세션에서는 필요시 `~/.local/bin`을 PATH에 추가하고, 이 방식으로 설치한 패키지를 제거할 때는 `npm uninstall -g --prefix "$HOME/.local" <package>`를 사용합니다.
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool repomix
+```
+
+### 적용
+
+**PowerShell**
+
+```powershell
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool repomix -Apply
+```
+
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool repomix --apply
+```
+
+버전 번호가 표시됩니다.
+
+### 검증
+
+**PowerShell**
+
+```powershell
+$env:Path = "$env:APPDATA\npm;$HOME\.local\agent-cli;$env:Path"
+repomix --version
+```
+
+**Bash / Zsh**
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+repomix --version
+```
+
+이미 설치되어 있던 도구는 그대로 두고, 위 절차로 추가한 항목만 제거하세요.
+
+### 제거
+
+**PowerShell**
+
+```powershell
+if (Get-Command npm -ErrorAction SilentlyContinue) { npm uninstall -g repomix }
+```
+
+**Bash / Zsh**
+
+```bash
+if command -v npm >/dev/null 2>&1; then npm uninstall -g --prefix "$HOME/.local" repomix; fi
+```

@@ -3,23 +3,39 @@
 
 [전체 설치 흐름](../README.md)의 두 번째 단계만 실행합니다. Python 3.10+, 선택 도구의 패키지 관리자 및 필요한 호스트 CLI가 PATH에 있어야 합니다.
 
-```bash
-bash setup/agent-tools.sh --host codex --tool tokeneconomizer --tool repomix
-```
+[빠른 시작](../README.md#빠른-시작)의 준비물과 내려받기 블록을 먼저 실행하세요. 아래 예시는 호스트 설정을 수정하지 않는 Repomix만 설치합니다. 토큰 절약 플러그인을 원하면 [TokenEconomizer 가이드](../tools/tokeneconomizer.md#0단계에서-선택하기)의 호스트별 블록을 사용하세요.
+
+### 미리보기
+
+**PowerShell**
 
 ```powershell
-.\setup\agent-tools.ps1 -Agent codex -Tool tokeneconomizer,repomix
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool repomix
 ```
 
-계획을 확인한 뒤에만 적용합니다.
+**Bash / Zsh**
 
 ```bash
-bash setup/agent-tools.sh --host codex --tool tokeneconomizer --tool repomix --apply
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool repomix
 ```
 
+### 적용
+
+**PowerShell**
+
 ```powershell
-.\setup\agent-tools.ps1 -Agent codex -Tool tokeneconomizer,repomix -Apply
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool repomix -Apply
 ```
+
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool repomix --apply
+```
+
+### 검증 및 제거
+
+[Repomix 검증](../tools/repomix.md#검증)에서 버전 번호가 표시됩니다. 사용하지 않을 때는 [제거 블록](../tools/repomix.md#제거)을 실행하세요.
 
 경로는 현재 시스템의 설정 위치를 사용합니다. 미리보기는 쓰지 않습니다. 적용할 때 선택한 도구의 공식 명령과 변경 경로를 다시 출력합니다. 호스트·패키지 매니저가 관리하는 캐시, 로그와 내부 레지스트리의 세부 파일은 버전에 따라 다릅니다. 재실행 시 기존 사용 가능한 CLI 및 등록된 플러그인, 사용자 파일을 덮어쓰지 않습니다. 버전이나 경로 충돌은 수동으로 검토합니다.
 

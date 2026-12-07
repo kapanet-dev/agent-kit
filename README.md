@@ -10,38 +10,130 @@
 
 ## 빠른 시작
 
-Git으로 `git clone https://github.com/kapanet-dev/agent-kit.git`을 실행하거나 ZIP을 받아 풉니다. 그 폴더에서 터미널을 열고, Python 3.10+를 사용할 수 있는지 확인하세요. 없다면 [준비물 안내](bootstrap/README.md)부터 시작하세요. `AGENT_KIT_PYTHON`에 이미 설치한 Python 실행 파일을 지정할 수도 있습니다.
+같은 터미널에서 해당 셸의 블록을 위에서 아래로 복사하세요. Windows는 PowerShell 5.1+, macOS는 Homebrew, Linux는 Debian/Ubuntu의 APT가 필요합니다. 관리자 또는 패키지 관리자 승인 창은 내용을 확인한 뒤에만 승인하세요.
 
-**Windows (PowerShell 5.1+) — Claude Code 예시:**
+### 1. 준비물 확인 및 설치
 
-```powershell
-.\kit.ps1 -Agent claude -Tool tokeneconomizer,ccusage
-```
-
-계획에 표시된 파일과 명령을 확인한 뒤 적용합니다.
+**PowerShell**
 
 ```powershell
-.\kit.ps1 -Agent claude -Tool tokeneconomizer,ccusage -Apply
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { winget install --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements }
+$probe = 'import sys; sys.exit(sys.version_info < (3, 10))'
+$ok = $false
+if (Get-Command python.exe -ErrorAction SilentlyContinue) { python.exe -I -B -c $probe; $ok = ($LASTEXITCODE -eq 0) }
+if (-not $ok -and (Get-Command py.exe -ErrorAction SilentlyContinue)) { py.exe -3 -I -B -c $probe; $ok = ($LASTEXITCODE -eq 0) }
+if (-not $ok) { winget install --id Python.Python.3.12 --exact --source winget --accept-package-agreements --accept-source-agreements }
 ```
 
-**macOS / Linux (Bash) — Codex 예시:**
+**Bash / Zsh**
 
 ```bash
-bash kit.sh --host codex --tool tokeneconomizer --tool repomix
+if ! command -v git >/dev/null 2>&1 || ! python3 -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+  case "$(uname -s)" in
+    Darwin) brew install git python ;;
+    Linux) sudo apt-get update && sudo apt-get install -y git python3 ;;
+  esac
+fi
 ```
 
+새로 설치했다면 새 터미널을 연 뒤 다음 블록을 실행하세요. macOS에서 `brew`가 없다면 [Homebrew 공식 설치](https://brew.sh/)의 명령 및 설치기가 출력하는 PATH 설정 명령을 먼저 복사해 실행하세요. Windows에 `winget`이 없다면 [App Installer 안내](https://learn.microsoft.com/windows/package-manager/winget/)를 먼저 따르세요.
+
+### 2. 내려받기
+
+**PowerShell**
+
+```powershell
+$Kit = Join-Path $HOME 'agent-kit'
+if (-not (Test-Path -LiteralPath $Kit)) { git clone https://github.com/kapanet-dev/agent-kit.git $Kit; if ($LASTEXITCODE) { throw 'git clone failed' } }
+if (-not (Test-Path -LiteralPath (Join-Path $Kit 'kit.ps1'))) { throw 'Expected Agent Kit in the selected folder' }
+Set-Location -LiteralPath $Kit
+```
+
+**Bash / Zsh**
+
 ```bash
-bash kit.sh --host codex --tool tokeneconomizer --tool repomix --apply
+kit_dir="$HOME/agent-kit"
+if [ ! -e "$kit_dir" ]; then git clone https://github.com/kapanet-dev/agent-kit.git "$kit_dir"; fi
+if [ -f "$kit_dir/kit.sh" ]; then cd "$kit_dir"; else printf '%s\n' 'Expected Agent Kit checkout at ~/agent-kit' >&2; false; fi
+```
+
+같은 경로에 이미 내려받았다면 그대로 사용합니다. 다음 예시는 기본 도구 두 가지를 설치합니다. Windows는 Claude Code, macOS/Linux는 Codex이며, 두 호스트에 대한 개별 도구 설치는 [0단계 가이드](setup/README.md)를 참조하세요.
+
+### 3. 미리보기
+
+**PowerShell**
+
+```powershell
+.\kit.ps1 -Agent claude -Tool ccusage,repomix
+```
+
+**Bash / Zsh**
+
+```bash
+bash kit.sh --host codex --tool ccusage --tool repomix
+```
+
+### 4. 적용
+
+**PowerShell**
+
+```powershell
+.\kit.ps1 -Agent claude -Tool ccusage,repomix -Apply
+```
+
+**Bash / Zsh**
+
+```bash
+bash kit.sh --host codex --tool ccusage --tool repomix --apply
+```
+
+아래에서 버전 번호와 `Skill installed`가 표시됩니다. 이후 선택한 CLI를 실행하고 직접 로그인하세요. 신뢰할 프로젝트를 열고 새 세션에서 Claude Code는 `/pr-review-loop`, Codex는 `$pr-review-loop`로 스킬을 확인하세요.
+
+### 5. 검증
+
+**PowerShell**
+
+```powershell
+$env:Path = "$HOME\.local\agent-cli;$env:APPDATA\npm;$env:Path"
+claude --version
+repomix --version
+$ClaudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+if (Test-Path -LiteralPath (Join-Path $ClaudeDir 'skills\pr-review-loop\SKILL.md')) { 'Skill installed' }
+```
+
+**Bash / Zsh**
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+codex --version
+repomix --version
+if [ -f "$HOME/.agents/skills/pr-review-loop/SKILL.md" ]; then printf '%s\n' 'Skill installed'; fi
+```
+
+### 6. 제거
+
+이번에 추가한 Repomix만 아래에서 제거한 뒤 [스킬 제거 블록](install/README.md#제거)을 실행하세요. ccusage는 상설 설치가 없습니다. 공유 준비물과 이미 있던 호스트는 보존합니다.
+
+**PowerShell**
+
+```powershell
+if (Get-Command npm -ErrorAction SilentlyContinue) { npm uninstall -g repomix }
+```
+
+**Bash / Zsh**
+
+```bash
+if command -v npm >/dev/null 2>&1; then npm uninstall -g --prefix "$HOME/.local" repomix; fi
 ```
 
 | 호스트 값 | 시작하기 | 설치 후 |
 | --- | --- | --- |
-| `claude` | `tokeneconomizer`, `ccusage` | 새 세션에서 `/tokeneconomizer:status` |
-| `codex` | `tokeneconomizer`, `ccusage` | 훅을 직접 검토·승인하고 재시작 후 `$tokeneconomizer:status` |
+| `claude` | `ccusage`, `repomix` | TokenEconomizer를 선택한 경우 새 세션에서 `/tokeneconomizer:status` |
+| `codex` | `ccusage`, `repomix` | TokenEconomizer를 선택한 경우 훅을 직접 검토·승인하고 재시작 후 `$tokeneconomizer:status` |
 
 Claude Code와 Codex만 지원·검증합니다. 다른 호스트도 도구나 스킬을 수동으로 사용할 수 있지만 검증하지 않습니다.
 
-호스트 값과 선택 도구를 예시 명령에서 바꾸세요. `agents-md`와 `pre-commit`에는 대상 프로젝트의 `-Repo` / `--repo`를 지정합니다. 이미 별도로 준비했다면 [`setup/`](setup/README.md)만, 또는 [스킬 설치](install/README.md)만 실행할 수 있습니다.
+프로젝트 도구는 [AGENTS.md](tools/agents-md.md) 또는 [pre-commit](tools/pre-commit.md)의 독립 실습 명령을 사용하세요. 이미 별도로 준비했다면 [`setup/`](setup/README.md)만, 또는 [스킬 설치](install/README.md)만 실행할 수 있습니다.
 
 **기본은 dry-run:** 파일·설정 쓰기, 설치, 인증, 업로드를 하지 않습니다. 호스트 설치 여부는 실제 적용 때 공식 인벤토리로 검사합니다(호스트 실행 자체가 초기화 파일을 만들 수 있기 때문). `Apply`는 표시한 패키지·플러그인 설치를 허용합니다. 패키지 관리자와 호스트 CLI가 자체 캐시 및 등록 파일을 쓸 수 있습니다. 키 입력, 공급자·로그인 설정, 훅 신뢰 승인, 모델 실행, 코드 리뷰·비밀 스캔 실행은 하지 않습니다. 신뢰할 패키지 소스인지 확인하고 진행하세요. 어느 단계가 실패하면 뒤 단계는 실행하지 않으며, 이미 적용된 변경을 자동 취소하지 않습니다.
 
@@ -75,5 +167,3 @@ Claude Code와 Codex만 지원·검증합니다. 다른 호스트도 도구나 �
 | [windows-shell-pitfalls](skills/windows-shell-pitfalls/SKILL.md) | Windows 쉘·경로·인코딩 문제 대응 |
 
 [도구 목록](tools/README.md) · [스킬 설치 위치](install/README.md) · [기여 안내](CONTRIBUTING.md) · [보안 신고](SECURITY.md) · [AGPL-3.0-only](LICENSE)
-
-Unix 0단계 npm 설치 위치는 `~/.local`입니다. 다른 세션에서는 필요시 `~/.local/bin`을 PATH에 추가하고, 이 방식으로 설치한 패키지를 제거할 때는 `npm uninstall -g --prefix "$HOME/.local" <package>`를 사용합니다.
