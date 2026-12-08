@@ -1,4 +1,6 @@
+#!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
+# shellcheck shell=bash
 find_kit_python() {
   local name=$1 dir
   case "$name" in

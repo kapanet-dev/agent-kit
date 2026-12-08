@@ -37,6 +37,9 @@ case "$host" in
 esac
 if (( apply )); then bootstrap+=(--apply); skills+=(--apply); fi
 # Resolve to a fixed executable before bootstrap can modify its search path.
+# shellcheck source-path=SCRIPTDIR
+# shellcheck source=setup/resolve-python.sh
+# shellcheck disable=SC1091
 source "$root/setup/resolve-python.sh"
 requested_python=${AGENT_KIT_PYTHON:-python3}
 if ! python_bin=$(find_kit_python "$requested_python") ||
