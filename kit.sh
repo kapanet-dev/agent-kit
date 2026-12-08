@@ -37,8 +37,12 @@ case "$host" in
 esac
 if (( apply )); then bootstrap+=(--apply); skills+=(--apply); fi
 # Resolve to a fixed executable before bootstrap can modify its search path.
+# shellcheck source-path=SCRIPTDIR
+# shellcheck source=setup/resolve-python.sh
+# shellcheck disable=SC1091
+source "$root/setup/resolve-python.sh"
 requested_python=${AGENT_KIT_PYTHON:-python3}
-if ! python_bin=$(type -P -- "$requested_python") ||
+if ! python_bin=$(find_kit_python "$requested_python") ||
    ! python_dir=$(cd -- "$(dirname -- "$python_bin")" && pwd -P) ||
    ! "$python_dir/${python_bin##*/}" -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
   echo 'Install Python 3.10+ on PATH, or set AGENT_KIT_PYTHON to an existing Python 3.10+ executable.' >&2
