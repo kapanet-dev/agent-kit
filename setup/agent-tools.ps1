@@ -13,23 +13,15 @@ $arguments = @('--host', $Agent)
 foreach ($name in $Tool) { $arguments += @('--tool', $name) }
 if ($Repo) { $arguments += @('--repo', $Repo) }
 if ($Apply) { $arguments += '--apply' }
-if ($env:AGENT_KIT_PYTHON) {
-    & $env:AGENT_KIT_PYTHON -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
-    if ($LASTEXITCODE -ne 0) { throw 'AGENT_KIT_PYTHON must select Python 3.10+.' }
-    & $env:AGENT_KIT_PYTHON -I -B $engine @arguments
-    exit $LASTEXITCODE
-}
-if (Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue) {
-    & python.exe -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
+. (Join-Path $PSScriptRoot 'resolve-python.ps1')
+$names = if ($env:AGENT_KIT_PYTHON) { @($env:AGENT_KIT_PYTHON) } else { @('python.exe', 'py.exe') }
+foreach ($name in $names) {
+    $launcher = Find-KitPython $name
+    if (-not $launcher) { continue }
+    $flags = if ([IO.Path]::GetFileName($launcher) -ieq 'py.exe') { @('-3') } else { @() }
+    & $launcher @flags -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
     if ($LASTEXITCODE -eq 0) {
-        & python.exe -I -B $engine @arguments
-        exit $LASTEXITCODE
-    }
-}
-if (Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue) {
-    & py.exe -3 -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'
-    if ($LASTEXITCODE -eq 0) {
-        & py.exe -3 -I -B $engine @arguments
+        & $launcher @flags -I -B $engine @arguments
         exit $LASTEXITCODE
     }
 }

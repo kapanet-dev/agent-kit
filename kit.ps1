@@ -11,20 +11,16 @@ $ErrorActionPreference = 'Stop'
 if (($Tool -contains 'pre-commit' -or $Tool -contains 'agents-md') -and -not $Repo) {
     throw '-Repo is required for pre-commit or agents-md.'
 }
+. (Join-Path $PSScriptRoot 'setup\resolve-python.ps1')
 $pythonOK = $false
 $versionProbe = 'import sys; sys.exit(sys.version_info < (3, 10))'
-if ($env:AGENT_KIT_PYTHON) {
-    & $env:AGENT_KIT_PYTHON -I -B -c $versionProbe
-    $pythonOK = ($LASTEXITCODE -eq 0)
-} else {
-    if (Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue) {
-        & python.exe -I -B -c $versionProbe
-        $pythonOK = ($LASTEXITCODE -eq 0)
-    }
-    if (-not $pythonOK -and (Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue)) {
-        & py.exe -3 -I -B -c $versionProbe
-        $pythonOK = ($LASTEXITCODE -eq 0)
-    }
+$names = if ($env:AGENT_KIT_PYTHON) { @($env:AGENT_KIT_PYTHON) } else { @('python.exe', 'py.exe') }
+foreach ($name in $names) {
+    $launcher = Find-KitPython $name
+    if (-not $launcher) { continue }
+    $flags = if ([IO.Path]::GetFileName($launcher) -ieq 'py.exe') { @('-3') } else { @() }
+    & $launcher @flags -I -B -c $versionProbe
+    if ($LASTEXITCODE -eq 0) { $pythonOK = $true; break }
 }
 if (-not $pythonOK) { throw 'Python 3.10+ is required; set AGENT_KIT_PYTHON to select it.' }
 $bootstrap = @{ PrerequisitesOnly = $true; Apply = $Apply }
