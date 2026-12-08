@@ -2,7 +2,7 @@
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('claude', 'codex', 'opencode')][string]$Agent = 'claude',
+    [ValidateSet('claude', 'codex')][string]$Agent = 'claude',
     [string]$Destination,
     [switch]$Symlink,
     [switch]$Apply
@@ -15,10 +15,6 @@ if (-not $Destination) {
             $Destination = Join-Path $config 'skills'
         }
         'codex' { $Destination = Join-Path $HOME '.agents\skills' }
-        'opencode' {
-            $config = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME '.config' }
-            $Destination = Join-Path $config 'opencode\skills'
-        }
     }
 }
 $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)

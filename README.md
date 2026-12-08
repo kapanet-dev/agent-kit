@@ -1,85 +1,169 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-# Agent Skills
+# Agent Kit — 0단계 = 에이전트 도구 설정
 
-**English:** A dry-run-first setup kit for Claude Code, Codex, and opencode, plus reusable, domain-agnostic skills for everyday work.
+**English:** Set up agent tools and reusable skills on a new computer. Preview first; apply only the tools you select.
 
-[![visitors](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-skills/traffic/.traffic/badge-views.json)](https://github.com/kapanet-dev/agent-skills)
-[![clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-skills/traffic/.traffic/badge-clones.json)](https://github.com/kapanet-dev/agent-skills)
+[![visitors](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-kit/traffic/.traffic/badge-views.json)](https://github.com/kapanet-dev/agent-kit)
+[![clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-kit/traffic/.traffic/badge-clones.json)](https://github.com/kapanet-dev/agent-kit)
 
-새 컴퓨터에서 코딩 에이전트를 시작하는 **0단계**입니다. 먼저 설치 계획을 확인하고 필요한 것만 설치하세요. 스킬은 에이전트나 업무 분야에 종속되지 않는 짧은 작업 절차입니다.
+**1) 준비물 설치 → 2) 0단계 에이전트 도구 설정 → 3) 스킬 설치.** 새 컴퓨터에서 이 순서로 진행합니다. 도구는 실행 프로그램·플러그인이고, 스킬은 에이전트가 읽는 공통 작업 절차입니다.
 
-## 0단계: 설치 계획 확인 → 적용
+## 빠른 시작
 
-Git이 없다면 아래 OS 안내에 따라 먼저 설치하거나, 저장소의 **Code → Download ZIP**으로 내려받아 압축을 푸세요. 아래 첫 두 줄은 Git이 있을 때만 실행합니다. ZIP을 쓴다면 터미널에서 압축을 푼 폴더를 열고 스크립트부터 실행하세요.
+같은 터미널에서 해당 셸의 블록을 위에서 아래로 복사하세요. Windows는 PowerShell 5.1+, macOS는 Homebrew, Linux는 Debian/Ubuntu의 APT가 필요합니다. 관리자 또는 패키지 관리자 승인 창은 내용을 확인한 뒤에만 승인하세요.
 
-### Windows · PowerShell 5.1 이상
+### 1. 준비물 확인 및 설치
 
-WinGet(App Installer) 또는 Scoop이 필요합니다. Scoop은 필요한 패키지가 있는 버킷을 미리 준비하세요. 스크립트가 실행 정책에 막히면 관리자 또는 조직의 정책을 따르세요.
-
-```powershell
-git clone https://github.com/kapanet-dev/agent-skills.git
-cd agent-skills
-powershell.exe -NoProfile -File .\bootstrap\windows.ps1
-```
-
-계획을 확인한 뒤 적용합니다.
+**PowerShell**
 
 ```powershell
-powershell.exe -NoProfile -File .\bootstrap\windows.ps1 -Apply
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { winget install --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements }
+$probe = 'import sys; sys.exit(sys.version_info < (3, 10))'
+$ok = $false
+if (Get-Command python.exe -ErrorAction SilentlyContinue) { python.exe -I -B -c $probe; $ok = ($LASTEXITCODE -eq 0) }
+if (-not $ok -and (Get-Command py.exe -ErrorAction SilentlyContinue)) { py.exe -3 -I -B -c $probe; $ok = ($LASTEXITCODE -eq 0) }
+if (-not $ok) { winget install --id Python.Python.3.12 --exact --source winget --accept-package-agreements --accept-source-agreements }
 ```
 
-### macOS · Bash
-
-먼저 [Homebrew](https://brew.sh/)를 설치하고 `brew`가 PATH에 있는지 확인하세요.
+**Bash / Zsh**
 
 ```bash
-git clone https://github.com/kapanet-dev/agent-skills.git
-cd agent-skills
-bash bootstrap/unix.sh
+if ! command -v git >/dev/null 2>&1 || ! python3 -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+  case "$(uname -s)" in
+    Darwin) brew install git python ;;
+    Linux) sudo apt-get update && sudo apt-get install -y git python3 ;;
+  esac
+fi
 ```
 
-계획을 확인한 뒤 적용합니다.
+새로 설치했다면 새 터미널을 연 뒤 다음 블록을 실행하세요. macOS에서 `brew`가 없다면 [Homebrew 공식 설치](https://brew.sh/)의 명령 및 설치기가 출력하는 PATH 설정 명령을 먼저 복사해 실행하세요. Windows에 `winget`이 없다면 [App Installer 안내](https://learn.microsoft.com/windows/package-manager/winget/)를 먼저 따르세요.
+
+### 2. 내려받기
+
+**PowerShell**
+
+```powershell
+$Kit = Join-Path $HOME 'agent-kit'
+if (-not (Test-Path -LiteralPath $Kit)) { git clone https://github.com/kapanet-dev/agent-kit.git $Kit; if ($LASTEXITCODE) { throw 'git clone failed' } }
+if (-not (Test-Path -LiteralPath (Join-Path $Kit 'kit.ps1'))) { throw 'Expected Agent Kit in the selected folder' }
+Set-Location -LiteralPath $Kit
+```
+
+**Bash / Zsh**
 
 ```bash
-bash bootstrap/unix.sh --apply
+kit_dir="$HOME/agent-kit"
+if [ ! -e "$kit_dir" ]; then git clone https://github.com/kapanet-dev/agent-kit.git "$kit_dir"; fi
+if [ -f "$kit_dir/kit.sh" ]; then cd "$kit_dir"; else printf '%s\n' 'Expected Agent Kit checkout at ~/agent-kit' >&2; false; fi
 ```
 
-### Linux · Bash
+같은 경로에 이미 내려받았다면 그대로 사용합니다. 다음 예시는 기본 도구 두 가지를 설치합니다. Windows는 Claude Code, macOS/Linux는 Codex이며, 두 호스트에 대한 개별 도구 설치는 [0단계 가이드](setup/README.md)를 참조하세요.
 
-Debian/Ubuntu 계열과 정상 동작하는 APT 저장소가 필요합니다. 패키지 설치에 `sudo` 권한이 필요할 수 있지만, **스크립트 전체를 sudo로 실행하지 마세요**. 다른 배포판은 필요한 도구를 해당 배포판의 패키지 관리자로 설치할 수 있습니다.
+### 3. 미리보기
+
+**PowerShell**
+
+```powershell
+.\kit.ps1 -Agent claude -Tool ccusage,repomix
+```
+
+**Bash / Zsh**
 
 ```bash
-git clone https://github.com/kapanet-dev/agent-skills.git
-cd agent-skills
-bash bootstrap/unix.sh
+bash kit.sh --host codex --tool ccusage --tool repomix
 ```
 
-계획을 확인한 뒤 적용합니다.
+### 4. 적용
+
+**PowerShell**
+
+```powershell
+.\kit.ps1 -Agent claude -Tool ccusage,repomix -Apply
+```
+
+**Bash / Zsh**
 
 ```bash
-bash bootstrap/unix.sh --apply
+bash kit.sh --host codex --tool ccusage --tool repomix --apply
 ```
 
-## 설치 범위와 확인
+아래에서 버전 번호와 `Skill installed`가 표시됩니다. 이후 선택한 CLI를 실행하고 직접 로그인하세요. 신뢰할 프로젝트를 열고 새 세션에서 Claude Code는 `/pr-review-loop`, Codex는 `$pr-review-loop`로 스킬을 확인하세요.
 
-- 기존 명령이 있으면 건너뜁니다. 기본 도구: Git, `gh`, `uv`(Python 환경·도구 관리자), Node.js LTS와 npm, `rg`, `jq`, `pre-commit`, `gitleaks`, `actionlint`. `pre-commit`은 `uv tool install`로 격리 설치합니다. 프로젝트 Python이 필요하면 별도로 `uv python install 3.12` 등을 실행하세요.
-- macOS는 Homebrew, Windows는 WinGet 또는 Scoop을 씁니다. 패키지 관리자에 설정된 미러·탭·버킷 및 npm 레지스트리를 신뢰할 수 있는지 먼저 확인하세요. Linux에서는 APT 외에 공식 uv 설치 스크립트(파일로 내려받아 실행)와 공식 nvm 릴리스(Node LTS)를 사용합니다. APT에 gitleaks/actionlint가 없으면 Go 1.21 이상과 자동 Go 툴체인 다운로드가 필요할 수 있습니다(고정 버전: gitleaks v8.24.3, actionlint v1.7.7). 배포판 패키지가 없거나 오래되었다면 [도구 안내](tools/README.md)와 각 공식 문서를 확인하세요.
-- CLI도 원하면 미리보기와 적용 명령에 `-Claude` / `-Codex` / `-OpenCode`(Windows), `--claude` / `--codex` / `--opencode`(macOS/Linux)를 선택해서 붙입니다. [공식 OpenCode 안내](https://opencode.ai/docs/)에 따라 OpenCode는 **v2만** 지원합니다: Unix에서는 `@opencode/cli@2`를, Windows에서는 공식 독립 실행 파일을 사용합니다. Claude Code·Codex는 공식 npm 패키지로 설치합니다. 기존 OpenCode를 교체하지 않으며 `opencode --version`으로 확인합니다. Node는 관리 중인 짝수 LTS 계열 22·24·26에서 LTS 상태인 버전과 npm을 요구합니다(Claude Code는 Node 22+, Codex는 16+, OpenCode npm 패키지는 별도 Node 엔진 범위를 선언하지 않음). 기존 Node가 지원 범위를 벗어나면 지원 버전을 직접 선택하고 다시 실행합니다. 설치 뒤 새 세션에서 Git·에이전트 명령과 버전을 확인하세요. 전역 PATH를 수정하지 않으므로 필요한 경우 터미널 세션에서만 `~/.local/bin`(Unix) 또는 `$HOME\.local\agent-cli`(Windows npm CLI)를 PATH에 추가하세요. Linux nvm 사용자는 새 셸에서 `. "${NVM_DIR:-$HOME/.nvm}/nvm.sh"`로 nvm을 로드하고 `nvm use --lts`를 실행하세요. 값을 지정했다면 설치 시와 같은 `NVM_DIR`을 사용하세요. `nvm install --lts`는 nvm의 첫 설치 시 기본 별칭을 만들 수 있지만 스크립트는 프로필을 연결하거나 기존 기본 별칭을 변경하지 않습니다. macOS Homebrew 사용자는 필요시 `$(brew --prefix node@24)/bin`을 PATH에 추가합니다.
-- 검증 요약은 명령의 현재 PATH 노출 여부와 Node LTS 여부를 표시합니다. 적용 중 오류나 누락이 있으면 종료 코드가 0이 아닙니다. 원인을 해결한 뒤 같은 명령을 다시 실행할 수 있습니다.
+### 5. 검증
 
-**하지 않는 일:** 기본값은 dry-run이며 파일 생성이나 패키지 설치를 하지 않습니다. 스크립트가 자체 텔레메트리를 보내거나 로그인하고 토큰을 읽거나 쓰는 일은 없습니다. 홈·Git·npm·에이전트 전역 설정이나 셸 프로필을 직접 편집하지 않습니다. 명시적으로 적용하면 패키지 관리자는 패키지·의존성과 자체 등록 정보(예: Windows PATH)를 변경할 수 있습니다. 에이전트나 패키지 관리자 자체의 통신 정책은 별도입니다. `~/.agent-secrets/` 폴더와 값 없는 README 예시는 적용할 때만 만들며, 기존 파일을 덮어쓰지 않습니다. 실제 비밀값을 넣기 전에 폴더 접근 권한을 확인하세요.
+**PowerShell**
 
-## 스킬 설치
+```powershell
+$env:Path = "$HOME\.local\agent-cli;$env:APPDATA\npm;$env:Path"
+claude --version
+repomix --version
+$ClaudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+if (Test-Path -LiteralPath (Join-Path $ClaudeDir 'skills\pr-review-loop\SKILL.md')) { 'Skill installed' }
+```
 
-기본 사용자 위치는 Claude Code `~/.claude/skills`, Codex `~/.agents/skills`, opencode `~/.config/opencode/skills`입니다. [호스트별 설치 안내](install/README.md)에서 복사·심볼릭 링크 또는 `AGENTS.md` 연결 방법을 확인하세요. 원하는 스킬만 수동으로 복사해도 됩니다.
+**Bash / Zsh**
 
-| 위치 | 내용 |
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+codex --version
+repomix --version
+if [ -f "$HOME/.agents/skills/pr-review-loop/SKILL.md" ]; then printf '%s\n' 'Skill installed'; fi
+```
+
+### 6. 제거
+
+이번에 추가한 Repomix만 아래에서 제거한 뒤 [스킬 제거 블록](install/README.md#제거)을 실행하세요. ccusage는 상설 설치가 없습니다. 공유 준비물과 이미 있던 호스트는 보존합니다.
+
+**PowerShell**
+
+```powershell
+if (Get-Command npm -ErrorAction SilentlyContinue) { npm uninstall -g repomix }
+```
+
+**Bash / Zsh**
+
+```bash
+if command -v npm >/dev/null 2>&1; then npm uninstall -g --prefix "$HOME/.local" repomix; fi
+```
+
+| 호스트 값 | 시작하기 | 설치 후 |
+| --- | --- | --- |
+| `claude` | `ccusage`, `repomix` | TokenEconomizer를 선택한 경우 새 세션에서 `/tokeneconomizer:status` |
+| `codex` | `ccusage`, `repomix` | TokenEconomizer를 선택한 경우 훅을 직접 검토·승인하고 재시작 후 `$tokeneconomizer:status` |
+
+Claude Code와 Codex만 지원·검증합니다. 다른 호스트도 도구나 스킬을 수동으로 사용할 수 있지만 검증하지 않습니다.
+
+프로젝트 도구는 [AGENTS.md](tools/agents-md.md) 또는 [pre-commit](tools/pre-commit.md)의 독립 실습 명령을 사용하세요. 이미 별도로 준비했다면 [`setup/`](setup/README.md)만, 또는 [스킬 설치](install/README.md)만 실행할 수 있습니다.
+
+**기본은 dry-run:** 파일·설정 쓰기, 설치, 인증, 업로드를 하지 않습니다. 호스트 설치 여부는 실제 적용 때 공식 인벤토리로 검사합니다(호스트 실행 자체가 초기화 파일을 만들 수 있기 때문). `Apply`는 표시한 패키지·플러그인 설치를 허용합니다. 패키지 관리자와 호스트 CLI가 자체 캐시 및 등록 파일을 쓸 수 있습니다. 키 입력, 공급자·로그인 설정, 훅 신뢰 승인, 모델 실행, 코드 리뷰·비밀 스캔 실행은 하지 않습니다. 신뢰할 패키지 소스인지 확인하고 진행하세요. 어느 단계가 실패하면 뒤 단계는 실행하지 않으며, 이미 적용된 변경을 자동 취소하지 않습니다.
+
+## 도구 카탈로그
+
+`공통`은 모든 호스트에서 독립 CLI로 쓸 수 있다는 뜻입니다. `수동`은 도구별 안내를 따릅니다.
+
+| 도구 | 용도 | 호스트 | 0단계 변경 | 외부로 전송될 수 있는 데이터 | 제거 |
+| --- | --- | --- | --- | --- | --- |
+| [TokenEconomizer](tools/tokeneconomizer.md) | 반복 호출·도구 비용 절감 | Claude Code, Codex | 호스트 플러그인 등록 | 설치 다운로드, 이후 모델 호출에 작업 요약 | 가지치기를 복구한 뒤 플러그인 제거 |
+| [ccusage](tools/ccusage.md) | 토큰·비용 집계 | 공통 CLI; 호스트별 기록 지원은 다름 | `npx` 캐시·버전 확인 | 패키지 다운로드; 분석은 `--offline` 권장 | 상설 설치 없음 |
+| [Open Code Review](tools/open-code-review.md) | 변경 리뷰 | 공통 CLI; 호스트 통합 수동 | npm CLI만 설치 | 이후 실제 리뷰 시 diff·주변 코드 | `npm uninstall -g @alibaba-group/open-code-review` |
+| [Repomix](tools/repomix.md) | 컨텍스트 묶음 | 공통 CLI | npm CLI만 설치 | 기본 로컬 출력; 업로드 또는 사용자 프로세서는 별도 | `npm uninstall -g repomix` |
+| [Gitleaks](tools/gitleaks.md) | 비밀값 탐지 | 공통 CLI | macOS Homebrew; Windows/Linux 공식 바이너리 수동 후 검증 | 설치 다운로드; 기본 스캔은 로컬 | Homebrew 또는 설치한 바이너리 제거 |
+| [pre-commit](tools/pre-commit.md) | 커밋 검사 연결 | 공통 Git | 검토된 프로젝트 설정의 Git 훅 설치 | 훅 의존성 다운로드; 개별 훅이 데이터를 보낼 수 있음 | 대상 저장소에서 `pre-commit uninstall --hook-type pre-commit` |
+| [actionlint](tools/actionlint.md) | Actions YAML 검사 | 공통 CLI | Homebrew 또는 공식 Go 설치 | 설치 다운로드; 검사는 로컬 | Homebrew 또는 Go 바이너리 제거 |
+| [AGENTS.md](tools/agents-md.md) | 프로젝트 지침 | 공통 템플릿; 자동 읽기는 호스트 설정에 따름 | 없는 경우에만 파일 복사 | 호스트가 지침을 모델 문맥으로 전송할 수 있음 | 추가한 파일·항목만 삭제 |
+
+## 스킬 카탈로그
+
+| 스킬 | 언제 쓰나요? |
 | --- | --- |
-| [bootstrap/](bootstrap/) | OS별 기본 도구 설치 및 검증 |
-| [skills/](skills/) | 비밀 관리, 작업 폴더 정리, PR 검토 등 공통 절차 9개 |
-| [tools/](tools/README.md) | 별도로 선택할 수 있는 도구 카탈로그 |
-| [install/](install/README.md) | 호스트별 설치·연결 방법 |
-| [tests/](tests/) | 문서·개인정보·설치 동작 검사 |
-| [changes/](changes/README.md) | 배포용 변경 기록 조각 |
+| [secrets-files](skills/secrets-files/SKILL.md) | 자격증명 파일·CI 시크릿 준비와 회전 |
+| [worktree-hygiene](skills/worktree-hygiene/SKILL.md) | 작업 폴더 정리와 로컬 브랜치 보존 |
+| [pr-review-loop](skills/pr-review-loop/SKILL.md) | PR 지적 처리·재검토·병합 판정 |
+| [github-ops](skills/github-ops/SKILL.md) | 이슈·로드맵·필수 검사 운영 |
+| [workflow-design-first](skills/workflow-design-first/SKILL.md) | 여러 단계와 의존성이 있는 작업 설계 |
+| [subagent-orchestration](skills/subagent-orchestration/SKILL.md) | 구현·독립 검토 위임과 충돌 방지 |
+| [ci-efficiency](skills/ci-efficiency/SKILL.md) | 필수 검사 상태를 유지하면서 CI 최적화 |
+| [long-running-jobs](skills/long-running-jobs/SKILL.md) | 긴 작업의 체크포인트와 중단 후 재개 |
+| [windows-shell-pitfalls](skills/windows-shell-pitfalls/SKILL.md) | Windows 쉘·경로·인코딩 문제 대응 |
 
-[AGPL-3.0-only](LICENSE)로 배포합니다. 카탈로그에 소개된 각 도구는 해당 도구의 라이선스를 따릅니다. 변경 제안은 [기여 안내](CONTRIBUTING.md), 취약점은 [비공개 신고 안내](SECURITY.md)를 확인하세요.
+[도구 목록](tools/README.md) · [스킬 설치 위치](install/README.md) · [기여 안내](CONTRIBUTING.md) · [보안 신고](SECURITY.md) · [AGPL-3.0-only](LICENSE)
