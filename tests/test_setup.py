@@ -208,6 +208,37 @@ class SetupTests(unittest.TestCase):
             self.assertFalse((root / 'bootstrap-entered').exists())
 
     @unittest.skipUnless(os.name == 'nt', 'Requires Windows PowerShell')
+    def test_powershell_python_override_search(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            cwd, trusted = root / 'cwd', root / 'trusted'
+            cwd.mkdir(); trusted.mkdir(); (cwd / 'relative').mkdir()
+            for path in (cwd / 'python.exe', cwd / 'relative' / 'py.exe',
+                         trusted / 'python.exe', trusted / 'python.cmd', trusted / 'py.exe',
+                         trusted / 'other.cmd'):
+                path.write_text('fixture', encoding='utf-8')
+            helper = ROOT / 'setup' / 'resolve-python.ps1'
+            script = '. $env:FIXTURE_HELPER; $result = Find-KitPython $env:AGENT_KIT_PYTHON; if ($result) { $result }'
+            def lookup(name, path):
+                env = dict(os.environ, FIXTURE_HELPER=str(helper), AGENT_KIT_PYTHON=name,
+                           PATH=path, PATHEXT='.CMD;.EXE;.BAT')
+                result = subprocess.run([os.path.join(os.environ['SystemRoot'], 'System32',
+                                                      'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+                                         '-NoProfile', '-Command', script], cwd=cwd, env=env,
+                                        text=True, capture_output=True, check=True)
+                return result.stdout.strip()
+            path = ';'.join(('', '.', 'relative', str(trusted)))
+            for name in ('python', 'py'):
+                with self.subTest(name=name):
+                    self.assertEqual(lookup(name, path).lower(), str(trusted / (name + '.exe')).lower())
+            self.assertEqual(lookup('other', path).lower(), str(trusted / 'other.cmd').lower())
+            self.assertEqual(lookup('python.exe', path).lower(), str(trusted / 'python.exe').lower())
+            self.assertEqual(lookup(str(trusted / 'python.cmd'), ''), str(trusted / 'python.cmd'))
+            for name in ('python', 'py', r'.\python.exe', 'C:python.exe'):
+                self.assertEqual(lookup(name, ';.;relative'), '')
+
+    @unittest.skipUnless(os.name == 'nt', 'Requires Windows PowerShell')
     def test_guided_preview_restores_environment_on_success_and_failure(self):
         import shutil
         import subprocess
