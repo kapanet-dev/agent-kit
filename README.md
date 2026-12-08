@@ -150,6 +150,7 @@ Claude Code와 Codex만 지원·검증합니다. 다른 호스트도 도구나 �
 | [Gitleaks](tools/gitleaks.md) | 비밀값 탐지 | 공통 CLI | macOS Homebrew; Windows/Linux 공식 바이너리 수동 후 검증 | 설치 다운로드; 기본 스캔은 로컬 | Homebrew 또는 설치한 바이너리 제거 |
 | [pre-commit](tools/pre-commit.md) | 커밋 검사 연결 | 공통 Git | 검토된 프로젝트 설정의 Git 훅 설치 | 훅 의존성 다운로드; 개별 훅이 데이터를 보낼 수 있음 | 대상 저장소에서 `pre-commit uninstall --hook-type pre-commit` |
 | [actionlint](tools/actionlint.md) | Actions YAML 검사 | 공통 CLI | Homebrew 또는 공식 Go 설치 | 설치 다운로드; 검사는 로컬 | Homebrew 또는 Go 바이너리 제거 |
+| [rhwp](tools/rhwp.md) | HWP/HWPX 원본 보기 | VS Code 확장, 수동 | 없음 | 설치 다운로드·외부 폰트; 그 외 미확인 | `code --uninstall-extension edwardkim.rhwp-vscode` |
 | [AGENTS.md](tools/agents-md.md) | 프로젝트 지침 | 공통 템플릿; 자동 읽기는 호스트 설정에 따름 | 없는 경우에만 파일 복사 | 호스트가 지침을 모델 문맥으로 전송할 수 있음 | 추가한 파일·항목만 삭제 |
 
 ## 스킬 카탈로그
