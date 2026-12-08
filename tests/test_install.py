@@ -39,7 +39,7 @@ class InstallTests(unittest.TestCase):
     def test_bash_symlink(self):
         with tempfile.TemporaryDirectory() as work:
             dest = Path(work) / 'skills'
-            subprocess.run([BASH, 'install/link-skills.sh', 'opencode', '--dest', str(dest), '--symlink', '--apply'],
+            subprocess.run([BASH, 'install/link-skills.sh', 'codex', '--dest', str(dest), '--symlink', '--apply'],
                            cwd=ROOT, capture_output=True, check=True)
             for expected in SKILLS:
                 path = dest / expected.parent.name / expected.name

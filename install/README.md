@@ -1,28 +1,107 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # 호스트에 스킬 연결하기
 
-저장소 루트에서 실행합니다. 예시는 먼저 계획만 보여 줍니다. 검토 뒤 `--apply` 또는 `-Apply`를 붙이면 스킬별 `SKILL.md`를 복사합니다. `--symlink` 또는 `-Symlink`를 붙이면 대신 원본 파일에 연결합니다. Windows에서 심볼릭 링크 생성에는 개발자 모드나 관리자 권한이 필요할 수 있으므로 일반적으로 복사를 권장합니다.
-
-```bash
-bash install/link-skills.sh claude
-bash install/link-skills.sh codex
-bash install/link-skills.sh opencode
-```
-
-```powershell
-powershell.exe -NoProfile -File .\install\link-skills.ps1 -Agent claude
-powershell.exe -NoProfile -File .\install\link-skills.ps1 -Agent codex
-powershell.exe -NoProfile -File .\install\link-skills.ps1 -Agent opencode
-```
+[빠른 시작](../README.md#빠른-시작)의 준비물과 내려받기 블록을 먼저 실행합니다. 아래 설치는 두 호스트 모두에 복사합니다. 기존 파일은 덮어쓰지 않습니다. 설치 경로가 충돌하면 기존 항목을 먼저 확인하세요.
 
 | 호스트 | 사용자 기본 위치 | 프로젝트별 위치 예 |
 | --- | --- | --- |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/<name>/SKILL.md` (`CLAUDE_CONFIG_DIR` 지원) | `.claude/skills/<name>/SKILL.md` |
 | [Codex](https://developers.openai.com/codex/skills) | `~/.agents/skills/<name>/SKILL.md` | `.agents/skills/<name>/SKILL.md` |
-| [opencode](https://opencode.ai/docs/skills/) | `~/.config/opencode/skills/<name>/SKILL.md` (`XDG_CONFIG_HOME` 지원) | `.opencode/skills/<name>/SKILL.md` |
 
-`--dest PATH` / `-Destination PATH`로 실제 스킬 상위 폴더를 지정할 수 있습니다. 프로젝트 설치는 대상 프로젝트의 경로를 명시하세요. 기존 항목은 덮어쓰지 않습니다. `SKILL.md`가 없는 항목은 충돌로 보고하므로 해당 항목을 직접 복구하거나 옮긴 뒤 다시 시도하세요. 링크 권한이 없다면 복사 모드로 다시 실행하세요. 이미 설치된 복사본의 갱신은 변경을 확인한 뒤 수동으로 하고, 링크는 원본 복제본을 유지해야 합니다. 설치를 취소할 때는 이 도구가 만든 복사본 또는 링크만 제거하세요. 링크 대상 원본은 삭제하지 않습니다.
+### 미리보기
 
-OpenCode는 Claude 및 `.agents` 스킬 경로도 탐색하므로 해당 경로에 이미 설치했다면 동일 스킬을 여러 위치에 복사하지 마세요.
+**PowerShell**
 
-스킬 자동 발견을 지원하지 않는 Codex·opencode 버전은 프로젝트 `AGENTS.md`에 필요한 파일만 복사하고 그 경로를 참조할 수 있습니다. 예: 프로젝트에 `docs/agent-skills/pr-review-loop/SKILL.md`를 복사한 뒤 `AGENTS.md`에 “PR을 검토하거나 병합할 때 `docs/agent-skills/pr-review-loop/SKILL.md`를 읽고 따른다”라고 적습니다. 이는 작업 시 파일을 읽으라는 지시이지 모든 호스트에서 동작하는 자동 include 문법은 아닙니다. 새 세션에서 스킬 목록 또는 해당 작업으로 인식을 확인하세요.
+```powershell
+& "$HOME\agent-kit\install\link-skills.ps1" -Agent claude
+& "$HOME\agent-kit\install\link-skills.ps1" -Agent codex
+```
+
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/install/link-skills.sh" claude
+bash "$HOME/agent-kit/install/link-skills.sh" codex
+```
+
+### 적용
+
+**PowerShell**
+
+```powershell
+& "$HOME\agent-kit\install\link-skills.ps1" -Agent claude -Apply
+& "$HOME\agent-kit\install\link-skills.ps1" -Agent codex -Apply
+```
+
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/install/link-skills.sh" claude --apply
+bash "$HOME/agent-kit/install/link-skills.sh" codex --apply
+```
+
+두 줄의 `Skill installed`가 표시됩니다. 새 에이전트 세션에서 스킬 목록을 확인하세요. 복사 방식은 별도 호스트 구성을 요구하지 않습니다.
+
+### 검증
+
+**PowerShell**
+
+```powershell
+$ClaudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+$SkillRoots = @((Join-Path $ClaudeDir 'skills'), (Join-Path $HOME '.agents\skills'))
+foreach ($root in $SkillRoots) { if (Test-Path -LiteralPath (Join-Path $root 'pr-review-loop\SKILL.md')) { "Skill installed: $root" } }
+```
+
+**Bash / Zsh**
+
+```bash
+claude_skills="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
+codex_skills="$HOME/.agents/skills"
+for root in "$claude_skills" "$codex_skills"; do
+  if [ -f "$root/pr-review-loop/SKILL.md" ]; then printf 'Skill installed: %s\n' "$root"; fi
+done
+```
+
+두 호스트에서 Agent Kit 원본과 내용이 같은 복사본만 정리합니다. 편집한 스킬, 심볼릭 링크, 다른 파일은 보존합니다. 이전에 같은 내용의 스킬을 별도로 설치한 경우에도 일치하므로 유지하려면 이 블록을 실행하지 마세요.
+
+### 제거
+
+**PowerShell**
+
+```powershell
+$ClaudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+$SkillRoots = @((Join-Path $ClaudeDir 'skills'), (Join-Path $HOME '.agents\skills'))
+foreach ($root in $SkillRoots) {
+    foreach ($source in Get-ChildItem -LiteralPath "$HOME\agent-kit\skills" -Directory) {
+        $target = Join-Path $root $source.Name
+        $file = Join-Path $target 'SKILL.md'
+        $dir = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+        if ($dir -and -not ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-Path -LiteralPath $file -PathType Leaf)) {
+            $item = Get-Item -LiteralPath $file -Force
+            if (-not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Get-FileHash -LiteralPath $file).Hash -eq (Get-FileHash -LiteralPath (Join-Path $source.FullName 'SKILL.md')).Hash) {
+                Remove-Item -LiteralPath $file
+                if (-not (Get-ChildItem -LiteralPath $target -Force)) { Remove-Item -LiteralPath $target }
+            }
+        }
+    }
+}
+```
+
+**Bash / Zsh**
+
+```bash
+claude_skills="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
+codex_skills="$HOME/.agents/skills"
+for root in "$claude_skills" "$codex_skills"; do
+  for source in "$HOME/agent-kit/skills/"*/SKILL.md; do
+    [ -f "$source" ] || continue
+    source_dir=${source%/*}
+    target="$root/${source_dir##*/}"
+    file="$target/SKILL.md"
+    if [ ! -L "$target" ] && [ ! -L "$file" ] && [ -f "$file" ] && cmp -s "$source" "$file"; then
+      rm -- "$file"
+      rmdir -- "$target" 2>/dev/null || true
+    fi
+  done
+done
+```

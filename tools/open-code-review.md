@@ -9,13 +9,9 @@ Git 변경과 주변 코드를 읽고 줄 단위 리뷰 의견을 생성합니�
 
 Git 2.41 이상이 필요합니다. [공식 CLI 설치 명령](https://github.com/alibaba/open-code-review#cli):
 
-```sh
-npm install -g @alibaba-group/open-code-review
-```
-
 1. 네이티브 모드에서는 `ocr config provider`로 승인된 엔드포인트를 정하고 `ocr config model`로 모델을 선택합니다.
 2. 예를 들어 `ocr review --from main`은 현재 브랜치가 `main`에서 갈라진 뒤의 변경을 검토합니다. 인자 없는 `ocr review`는 미추적 파일까지 읽으므로 먼저 범위를 확인합니다.
-3. Claude Code·Codex·Cursor 등에서는 [Agent Skills](https://github.com/alibaba/open-code-review#agent-skills)를, opencode에서는 [별도 통합 안내](https://github.com/alibaba/open-code-review/blob/main/plugins/open-code-review/opencode/README.md)를 따릅니다. 위임 모드는 OCR 전용 키 대신 호스트의 모델과 인증을 사용합니다.
+3. Claude Code와 Codex의 통합은 [공식 플러그인 안내](https://github.com/alibaba/open-code-review/tree/main/plugins/open-code-review)를 따릅니다. 위임 모드는 OCR 전용 키 대신 호스트의 모델과 인증을 사용합니다.
 
 ## 권한과 되돌리기
 
@@ -28,3 +24,85 @@ CLI만 설치했다면 `npm uninstall -g @alibaba-group/open-code-review`로 제
 2026-12-06 조회: [기본 브랜치 최근 커밋](https://github.com/alibaba/open-code-review/commit/22cfc246eec3436e19716c3f2af8a3d7a4bbbf38)은 12월 4일, 최신 릴리스는 [v1.14.9](https://github.com/alibaba/open-code-review/releases/tag/v1.14.9)(2026-12-04), 저장소 별은 58,397개였습니다.
 
 [공식 설치·사용 안내](https://github.com/alibaba/open-code-review#how-to-use) · [공식 저장소·라이선스](https://github.com/alibaba/open-code-review)
+
+## 0단계에서 선택하기
+
+[빠른 시작](../README.md#빠른-시작)의 준비물·내려받기 블록을 먼저 실행하세요. 이후 해당 셸의 블록을 순서대로 복사하세요.
+
+Git 2.41 이상이 필요합니다. 모델 공급자 설정과 실제 리뷰는 이 실습에서 실행하지 않습니다.
+
+### Git 버전 확인
+
+**PowerShell**
+
+```powershell
+git --version
+```
+
+**Bash / Zsh**
+
+```bash
+git --version
+```
+
+### 미리보기
+
+**PowerShell**
+
+```powershell
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool open-code-review
+```
+
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool open-code-review
+```
+
+### 적용
+
+**PowerShell**
+
+```powershell
+& "$HOME\agent-kit\setup\agent-tools.ps1" -Agent claude -Tool open-code-review -Apply
+```
+
+**Bash / Zsh**
+
+```bash
+bash "$HOME/agent-kit/setup/agent-tools.sh" --host codex --tool open-code-review --apply
+```
+
+버전 번호가 표시됩니다.
+
+### 검증
+
+**PowerShell**
+
+```powershell
+$env:Path = "$env:APPDATA\npm;$HOME\.local\agent-cli;$env:Path"
+ocr --version
+```
+
+**Bash / Zsh**
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+ocr --version
+```
+
+이미 설치되어 있던 도구는 그대로 두고, 위 절차로 추가한 항목만 제거하세요.
+
+### 제거
+
+**PowerShell**
+
+```powershell
+if (Get-Command npm -ErrorAction SilentlyContinue) { npm uninstall -g @alibaba-group/open-code-review }
+```
+
+**Bash / Zsh**
+
+```bash
+if command -v npm >/dev/null 2>&1; then npm uninstall -g --prefix "$HOME/.local" @alibaba-group/open-code-review; fi
+```

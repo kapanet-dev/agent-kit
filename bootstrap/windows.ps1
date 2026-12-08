@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Apply, [switch]$Claude, [switch]$Codex, [switch]$OpenCode)
+param([switch]$Apply, [switch]$Claude, [switch]$Codex, [switch]$PrerequisitesOnly)
 $ErrorActionPreference = 'Stop'
 $failed = 0
 $agentBin = Join-Path $HOME '.local\agent-cli'
@@ -36,51 +36,6 @@ function Test-NodeLts {
     if (-not $node -or -not (Find-Exe npm.cmd)) { return $false }
     & $node.Source -e 'process.exit(process.release.lts && [22, 24, 26].includes(Number(process.versions.node.split(''.'')[0])) ? 0 : 1)'
     return ($LASTEXITCODE -eq 0)
-}
-function Find-OpenCode {
-    Find-Exe opencode
-}
-function Test-OpenCodeVersion($Command) {
-    $version = & $Command.Source --version
-    $exitCode = $LASTEXITCODE
-    $text = ($version -join "`n").Trim()
-    Write-Host "  OpenCode version: $text"
-    return ($exitCode -eq 0 -and $text -match '^(?:OpenCode\s+)?v?2\.\d+\.\d+(?:[+-][a-zA-Z0-9.+-]+)?$')
-}
-function Install-OpenCode {
-    $existing = Find-OpenCode
-    if ($existing) {
-        if (-not (Test-OpenCodeVersion $existing)) {
-            throw 'OpenCode v2 is required. The existing install was not replaced; select the v2 binary on PATH and retry.'
-        }
-        return
-    }
-    $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
-    switch ($arch) {
-        AMD64 { $platform = 'x64' }
-        ARM64 { $platform = 'arm64' }
-        default { throw "No official OpenCode v2 binary for $arch." }
-    }
-    $url = "https://opencode.ai/update/api/latest/cli/opencode/opencode-windows-$platform.zip"
-    Write-Host "  Download standalone OpenCode v2: $url"
-    if (-not $Apply) { return }
-    $temporary = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N'))
-    [void][IO.Directory]::CreateDirectory($temporary)
-    try {
-        $zipPath = Join-Path $temporary 'opencode.zip'
-        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zipPath
-        Add-Type -AssemblyName System.IO.Compression.FileSystem
-        $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
-        try {
-            $entries = @($zip.Entries | Where-Object { $_.Name -ieq 'opencode.exe' })
-            if ($entries.Count -ne 1) { throw 'Expected one opencode.exe in the official ZIP.' }
-            $candidate = Join-Path $temporary 'opencode.exe'
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entries[0], $candidate)
-        } finally { $zip.Dispose() }
-        if (-not (Test-OpenCodeVersion ([pscustomobject]@{ Source = $candidate }))) { throw 'Downloaded executable is not OpenCode v2.' }
-        [void][IO.Directory]::CreateDirectory($agentBin)
-        [IO.File]::Copy($candidate, (Join-Path $agentBin 'opencode.exe'), $false)
-    } finally { Remove-Item -LiteralPath $temporary -Recurse -Force }
 }
 function Add-Step([string]$Name, [scriptblock]$Action) {
     try { & $Action } catch {
@@ -118,10 +73,12 @@ $packages = @(
     @('gh.exe', 'GitHub.cli', 'gh'),
     @('uv.exe', 'astral-sh.uv', 'uv'),
     @('rg.exe', 'BurntSushi.ripgrep.MSVC', 'ripgrep'),
-    @('jq.exe', 'jqlang.jq', 'jq'),
+    @('jq.exe', 'jqlang.jq', 'jq')
+)
+if (-not $PrerequisitesOnly) { $packages += @(
     @('gitleaks.exe', 'Gitleaks.Gitleaks', 'gitleaks'),
     @('actionlint.exe', 'rhysd.actionlint', 'actionlint')
-)
+) }
 foreach ($pkg in $packages) {
     if (-not (Find-Exe $pkg[0])) { Add-Step $pkg[0] { Install-Package $pkg[1] $pkg[2] } }
 }
@@ -132,8 +89,9 @@ Add-Step 'Node.js LTS' {
     }
     Install-Package 'OpenJS.NodeJS.LTS' 'nodejs-lts'
 }
-if (-not (Find-Exe pre-commit.exe)) { Add-Step 'pre-commit' { Run-Install uv.exe @('tool', 'install', 'pre-commit') } }
-$requested = @($packages | ForEach-Object { $_[0] }) + @('node.exe', 'npm.cmd', 'pre-commit.exe')
+if (-not $PrerequisitesOnly -and -not (Find-Exe pre-commit.exe)) { Add-Step 'pre-commit' { Run-Install uv.exe @('tool', 'install', 'pre-commit') } }
+$requested = @($packages | ForEach-Object { $_[0] }) + @('node.exe', 'npm.cmd')
+if (-not $PrerequisitesOnly) { $requested += 'pre-commit.exe' }
 foreach ($agent in @(@($Claude, 'claude', '@anthropic-ai/claude-code'), @($Codex, 'codex', '@openai/codex'))) {
     if (-not $agent[0]) { continue }
     $exe = "$($agent[1]).cmd"
@@ -147,14 +105,7 @@ foreach ($agent in @(@($Claude, 'claude', '@anthropic-ai/claude-code'), @($Codex
     }
 }
 Add-Step 'secrets template' { Ensure-SecretsTemplate }
-if ($OpenCode) { Add-Step 'OpenCode v2' { Install-OpenCode } }
 Write-Host "`nVerification (current PATH):"
-if ($OpenCode) {
-    $command = Find-OpenCode
-    if (-not $command) { Write-Host '  MISSING opencode'; if ($Apply) { $failed++ } }
-    elseif (Test-OpenCodeVersion $command) { Write-Host '  OK      opencode (v2)' }
-    else { Write-Host '  UNSUPPORTED opencode'; $failed++ }
-}
 foreach ($exe in $requested) {
     $available = if ($exe -eq 'node.exe') { Test-NodeLts } else { Find-Exe $exe }
     if ($exe -eq 'node.exe' -and -not $available -and (Find-Exe node.exe)) { Write-Host '  UNSUPPORTED node.exe (or npm missing)'; $failed++ }
