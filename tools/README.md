@@ -16,4 +16,10 @@
 | [pre-commit](pre-commit.md) | 커밋 전 검사: 저장소가 지정한 훅으로 에이전트와 사람이 같은 검사를 실행합니다 | MIT | 에이전트 독립 Git 훅 | `pip install pre-commit` | 2026-12-06 | 훅은 내려받은 코드를 실행함 |
 | [actionlint](actionlint.md) | 워크플로 검사: GitHub Actions YAML과 표현식의 오류를 실행 전에 찾습니다 | MIT | 에이전트 독립 CLI | `brew install actionlint` | 2026-12-06 | 워크플로 실행 결과를 보장하지 않음 |
 
+| [rhwp](rhwp.md) | HWP/HWPX 원본 보기 | MIT | VS Code 확장 수동; 별도 CLI·MCP | `code --install-extension edwardkim.rhwp-vscode` | 2026-12-08 | 외부 폰트; 그 외 통신 미확인 |
+
+### VS Code 확장(수동)
+
+자동 설치 대상이 아닙니다. [LaTeX Workshop](https://marketplace.visualstudio.com/items?itemName=James-Yu.latex-workshop)은 LaTeX 편집·조판, [GitHub Pull Requests](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github)와 [GitHub Actions](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-github-actions)는 PR·CI 검토에 사용합니다. 각 확장의 권한과 데이터 전송 범위를 설치 전에 확인하세요.
+
 독립 CLI는 에이전트 플러그인이라는 뜻이 아닙니다. 터미널에서 사람이 직접 실행할 수 있습니다. 설치 명령은 해당 패키지 관리자가 있는 환경의 예이며, 설치 전 대상 버전·권한·공급자를 확인합니다.

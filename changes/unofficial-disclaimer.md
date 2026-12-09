@@ -1,0 +1,2 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+- 비공식 프로젝트와 기관 무관·무보증 고지를 추가했다.
