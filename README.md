@@ -6,6 +6,8 @@
 [![visitors](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-kit/traffic/.traffic/badge-views.json)](https://github.com/kapanet-dev/agent-kit)
 [![clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-kit/traffic/.traffic/badge-clones.json)](https://github.com/kapanet-dev/agent-kit)
 
+이 저장소는 KAPA에 한정되지 않는 **범용 에이전트 도구 준비 링크**를 담당합니다. 감정평가 기출·법령 자료를 AI 클라이언트에 연결하려면 [kapa_mcp 설치 안내](https://kapanet-dev.github.io/kapa_mcp/)(Claude Code와 Codex 각각 별도 절차)를 따르고, 역할별 시작 경로와 공지는 [kapanet-dev 허브](https://kapanet-dev.github.io/)에서 고르세요. 서울 아파트 거래 조회 `kapa-data`는 선택 기능으로 [kapa_runtime](https://github.com/kapanet-dev/kapa_runtime#로컬-데이터-조회-mcp)에서 별도로 등록합니다.
+
 **1) 준비물 설치 → 2) 0단계 에이전트 도구 설정 → 3) 스킬 설치.** 새 컴퓨터에서 이 순서로 진행합니다. 도구는 실행 프로그램·플러그인이고, 스킬은 에이전트가 읽는 공통 작업 절차입니다.
 
 ## 빠른 시작
