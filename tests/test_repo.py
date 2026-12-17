@@ -2,6 +2,7 @@
 """Dependency-free checks for the Markdown and YAML conventions used here."""
 import re
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -16,9 +17,12 @@ def tracked_files():
 
 # This deliberately accepts a small valid YAML subset, not arbitrary YAML:
 # a lowercase slug and an indented folded scalar, with no extra keys.
+# A line cannot consume LF, so giving back characters cannot help match it.
+# Python 3.10 lacks possessive quantifiers.
+LINE_TAIL = r'[^\n\x00-\x09\x0b-\x1f\x7f]*' + ('+' if sys.version_info >= (3, 11) else '')
 FRONTMATTER = re.compile(
     r'\A---\nname: ([a-z0-9]+(?:-[a-z0-9]+)*)\n'
-    r'description: >-\n((?:  [^\s\x00-\x1f\x7f][^\x00-\x1f\x7f]*\n)+)---\n'
+    rf'description: >-\n((?:  [^\s\x00-\x1f\x7f]{LINE_TAIL}\n)+)---\n'
 )
 FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,}).*?\n.*?^ {0,3}\1[ `~]*$', re.M | re.S)
 # Inline Markdown links/images (including badges) and reference definitions.
@@ -60,6 +64,15 @@ PRIVACY = {
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_frontmatter_captures(self):
+        for lines in ('  One line.\n', '  첫 줄: example  \n  Second line.\n'):
+            with self.subTest(lines=lines):
+                header = f'---\nname: demo-2\ndescription: >-\n{lines}---\n'
+                match = FRONTMATTER.match(header + '# Body\n')
+                self.assertIsNotNone(match)
+                self.assertEqual(match.groups(), ('demo-2', lines))
+                self.assertEqual(match.end(), len(header))
+
     def test_skill_frontmatter(self):
         files = sorted((ROOT / 'skills').glob('*/SKILL.md'))
         self.assertTrue(files)
