@@ -14,6 +14,15 @@ ENGINE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ENGINE)
 
 
+def make_search_dirs(folder):
+    root = Path(folder).resolve()
+    cwd, trusted = root / 'cwd', root / 'trusted'
+    cwd.mkdir()
+    trusted.mkdir()
+    (cwd / 'relative').mkdir()
+    return cwd, trusted
+
+
 class SetupTests(unittest.TestCase):
     def invoke(self, *args):
         stdout = io.StringIO()
@@ -132,9 +141,7 @@ class SetupTests(unittest.TestCase):
 
     def test_executable_search_ignores_cwd_and_relative_path(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder).resolve()
-            cwd, trusted = root / 'cwd', root / 'trusted'
-            cwd.mkdir(); trusted.mkdir(); (cwd / 'relative').mkdir()
+            cwd, trusted = make_search_dirs(folder)
             suffix = '.cmd' if ENGINE.WINDOWS else ''
             for path in (cwd / ('git' + suffix), cwd / 'git.exe',
                          cwd / 'relative' / ('git' + suffix), trusted / ('git' + suffix)):
@@ -211,9 +218,7 @@ class SetupTests(unittest.TestCase):
     def test_powershell_python_override_search(self):
         import subprocess
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder).resolve()
-            cwd, trusted = root / 'cwd', root / 'trusted'
-            cwd.mkdir(); trusted.mkdir(); (cwd / 'relative').mkdir()
+            cwd, trusted = make_search_dirs(folder)
             for path in (cwd / 'python.exe', cwd / 'relative' / 'py.exe',
                          trusted / 'python.exe', trusted / 'python.cmd', trusted / 'py.exe',
                          trusted / 'other.cmd'):
