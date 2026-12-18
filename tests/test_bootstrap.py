@@ -81,7 +81,7 @@ eval(globalThis.process.argv[1]);' "$2"''',
             self.assertEqual((home / ".agent-secrets" / "README.md").exists(), apply)
             return result
 
-    def test_current_lts_and_eol_lts(self):
+    def test_lts_gate_and_isolated_template_replay(self):
         supported = self.run_fixture(22)
         self.assertEqual(supported.returncode, 0, supported.stderr)
         self.assertIn("OK      node", supported.stdout)
@@ -105,7 +105,7 @@ POWERSHELL = shutil.which("powershell.exe")
 
 @unittest.skipUnless(POWERSHELL and NODE, "Requires Windows PowerShell and Node")
 class WindowsBootstrapTests(unittest.TestCase):
-    def test_current_lts_and_eol_lts(self):
+    def test_lts_gate_and_isolated_template_replay(self):
         # Substitute only command discovery and execution; evaluate the real Node
         # predicate against fixture process metadata inside Node itself.
         wrapper = r"""
@@ -118,13 +118,23 @@ function global:Get-Command {
     else { 'Unexpected-Fixture-Command' }
     [pscustomobject]@{ Source = $source }
 }
+$ErrorActionPreference = 'Stop'
 Set-Variable -Name HOME -Value $env:FIXTURE_HOME -Force
+if (!$HOME -or $HOME -ne $env:FIXTURE_HOME) { throw 'Unsafe fixture home' }
 & './bootstrap/windows.ps1'
-if ($?) { exit 0 }; exit 1
+if (!$?) { exit 1 }
+if (Test-Path -LiteralPath (Join-Path $HOME '.agent-secrets')) { throw 'Dry-run wrote files' }
+if ($env:NODE_FIXTURE -ne '22.0.0') { exit 0 }
+& './bootstrap/windows.ps1' -PrerequisitesOnly -Apply
+$file = Join-Path $HOME '.agent-secrets\README.md'
+if (!(Get-Content -LiteralPath $file -Raw).Contains('# Local secrets')) { throw 'Missing template' }
+[IO.File]::WriteAllText($file, 'fixture marker')
+& './bootstrap/windows.ps1' -PrerequisitesOnly -Apply
+exit 0
 """
-        with tempfile.TemporaryDirectory() as work:
-            for version, expected in [("22.0.0", 0), ("20.0.0", 1)]:
-                with self.subTest(version=version):
+        for version, expected in [("22.0.0", 0), ("20.0.0", 1)]:
+            with self.subTest(version=version):
+                with tempfile.TemporaryDirectory() as work:
                     env = dict(
                         os.environ,
                         NODE_FIXTURE=version,
@@ -145,4 +155,11 @@ if ($?) { exit 0 }; exit 1
                         "UNSUPPORTED node.exe" if expected else "OK      node.exe",
                         result.stdout,
                     )
-                    self.assertFalse((Path(work) / ".agent-secrets").exists())
+                    folder = Path(work) / ".agent-secrets"
+                    if expected:
+                        self.assertFalse(folder.exists())
+                    else:
+                        self.assertEqual(result.stdout.count("Mode: apply"), 2)
+                        self.assertEqual(
+                            (folder / "README.md").read_bytes(), b"fixture marker"
+                        )
