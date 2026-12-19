@@ -3,14 +3,30 @@
 set -euo pipefail
 usage() { echo 'Usage: bash install/link-skills.sh [claude|codex] [--dest PATH] [--symlink] [--apply]'; }
 host=claude dest='' mode=copy apply=0
-if [[ ${1:-} =~ ^(claude|codex)$ ]]; then host=$1; shift; fi
-while (( $# )); do
+if [[ ${1:-} =~ ^(claude|codex)$ ]]; then
+  host=$1
+  shift
+fi
+while (($#)); do
   case "$1" in
-    --dest) if (( $# < 2 )) || [[ -z $2 ]]; then usage >&2; exit 2; fi; dest=$2; shift ;;
+    --dest)
+      if (($# < 2)) || [[ -z $2 ]]; then
+        usage >&2
+        exit 2
+      fi
+      dest=$2
+      shift
+      ;;
     --symlink) mode=symlink ;;
     --apply) apply=1 ;;
-    -h|--help) usage; exit 0 ;;
-    *) usage >&2; exit 2 ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
   esac
   shift
 done
@@ -21,10 +37,16 @@ if [[ -z $dest ]]; then
   esac
 fi
 source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../skills" && pwd -P)
-if [[ -e $dest && ! -d $dest ]]; then echo 'Destination must be a directory.' >&2; exit 1; fi
-if [[ -d $dest && $dest -ef $source_dir ]]; then echo 'Destination is the source directory.' >&2; exit 1; fi
-printf 'Mode: %s\n' "$(if (( apply )); then echo apply; else echo dry-run; fi)"
-if (( apply )); then mkdir -p -- "$dest"; fi
+if [[ -e $dest && ! -d $dest ]]; then
+  echo 'Destination must be a directory.' >&2
+  exit 1
+fi
+if [[ -d $dest && $dest -ef $source_dir ]]; then
+  echo 'Destination is the source directory.' >&2
+  exit 1
+fi
+printf 'Mode: %s\n' "$(if ((apply)); then echo apply; else echo dry-run; fi)"
+if ((apply)); then mkdir -p -- "$dest"; fi
 # Stage the copy on the same filesystem. Linking into the parent directory
 # publishes the complete file atomically and fails if its basename exists.
 copy_skill() {
@@ -54,11 +76,12 @@ for file in "$source_dir"/*/SKILL.md; do
   fi
   printf '%s %s -> %s
 ' "$mode" "$src" "$target"
-  if (( apply )); then
+  if ((apply)); then
     mkdir -- "$target" || exit 1
     if [[ $mode == symlink ]]; then
       if ln -s -- "$file" "$target/SKILL.md" && [[ -f "$target/SKILL.md" ]]; then continue; fi
-    elif copy_skill "$file" "$target"; then continue
+    elif copy_skill "$file" "$target"; then
+      continue
     fi
     # Only remove the empty directory successfully created by this invocation.
     if ! rmdir -- "$target"; then printf 'Inspect incomplete directory: %s

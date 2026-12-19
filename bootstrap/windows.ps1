@@ -76,9 +76,9 @@ $packages = @(
     @('jq.exe', 'jqlang.jq', 'jq')
 )
 if (-not $PrerequisitesOnly) { $packages += @(
-    @('gitleaks.exe', 'Gitleaks.Gitleaks', 'gitleaks'),
-    @('actionlint.exe', 'rhysd.actionlint', 'actionlint')
-) }
+        @('gitleaks.exe', 'Gitleaks.Gitleaks', 'gitleaks'),
+        @('actionlint.exe', 'rhysd.actionlint', 'actionlint')
+    ) }
 foreach ($pkg in $packages) {
     if (-not (Find-Exe $pkg[0])) { Add-Step $pkg[0] { Install-Package $pkg[1] $pkg[2] } }
 }
