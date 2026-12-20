@@ -249,7 +249,10 @@ if ((!apply)); then
     echo 'Prerequisites: ready'
   fi
 fi
-((failures == 0))
+# Bash 3.2 does not reliably apply errexit to arithmetic commands.
+if ((failures > 0)); then
+  exit 1
+fi
 if ((apply && report_node_dir)); then
   selected_node=$(type -P node)
   cd -- "$(dirname -- "$selected_node")" && pwd -L >&3
