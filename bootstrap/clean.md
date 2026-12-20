@@ -42,7 +42,7 @@ Windows에서는 다음을 실행한다. Codex 회차에는 claude를 codex로 �
 ~~~text
 UTC / OS·빌드·이미지 / 셸 / 호스트 / 전체 SHA =
 초기 설치 버전 / 격리 확인 =
-첫 dry-run 상태 / 준비물·도구·스킬별 계획 =
+계획 생성 성공 여부 / 준비물 ready 또는 incomplete / 누락 목록 / 준비물·도구·스킬별 계획 =
 첫 apply 상태 / 실제 변경·버전 / 계획과 차이 =
 재 dry-run 상태 / 남은 계획 =
 재 apply 상태 / 버전·파일·해시 차이 / 추가 변경 =
@@ -51,6 +51,12 @@ UTC / OS·빌드·이미지 / 셸 / 호스트 / 전체 SHA =
 환경 폐기 여부 =
 ~~~
 
+## 계획과 준비물 판정
+
+dry-run 종료 성공은 계획 생성 성공으로 기록한다. Prerequisites: ready는 현재 PATH에서 필수 명령과 선택한 호스트를 찾고 Node LTS 검사를 통과했다는 뜻이다. incomplete이면 MISSING 또는 UNSUPPORTED 항목을 기록한다. ccusage와 repomix는 별도로 적용 후 실행 결과와 버전을 확인한다. 스킬 복사 계획만으로 호스트 인식을 판정하지 않는다.
+
 ## CI 범위
+
+같은 명령에서 파일 패턴을 test_host_plan.py로 바꾸면 두 호스트의 진입 명령을 임시 홈에서 미리 본다. 준비물 요약과 개별 결과를 대조하고 스킬 9개의 원본과 대상 전체를 확인한다. 기본 대상은 Codex의 ~/.agents/skills와 Claude의 ~/.claude/skills다.
 
 저장소 루트에서 python -B -m unittest discover -s tests -p test_bootstrap.py -v로 확인한다. Windows PowerShell과 Node가 있어야 Windows 사례가 실행된다. 명령 탐색을 대체하고 임시 홈에서 미리보기 무쓰기, 지원 종료 Node 거부, 준비물 템플릿 생성, 적용 후 dry-run과 재적용 시 원본 바이트 유지, 편집 내용 보존 및 최종 파일 목록을 확인한다. WindowsBootstrapTests가 ok인지 확인하고 skipped는 통과로 집계하지 않는다. 패키지 설치와 실제 호스트 인식은 위 실환경 기록으로만 판정한다.

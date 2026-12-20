@@ -228,18 +228,31 @@ if ((codex)); then
 fi
 check_step secrets_template
 printf '\nVerification (current PATH):\n'
+gaps=0
 for cmd in "${requested[@]}"; do
   if [[ "$cmd" == node ]] && has node && ! node_lts; then
+    gaps=1
     printf '  UNSUPPORTED node (or npm missing)
 '
   elif has "$cmd"; then
     printf '  OK      %s\n' "$cmd"
   else
+    gaps=1
     printf '  MISSING %s\n' "$cmd"
     if ((apply)); then failures=$((failures + 1)); fi
   fi
 done
-((failures == 0))
+if ((!apply)); then
+  if ((gaps || failures)); then
+    echo 'Prerequisites: incomplete'
+  else
+    echo 'Prerequisites: ready'
+  fi
+fi
+# Bash 3.2 does not reliably apply errexit to arithmetic commands.
+if ((failures > 0)); then
+  exit 1
+fi
 if ((apply && report_node_dir)); then
   selected_node=$(type -P node)
   cd -- "$(dirname -- "$selected_node")" && pwd -L >&3
