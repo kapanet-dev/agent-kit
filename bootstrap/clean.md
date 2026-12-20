@@ -12,7 +12,7 @@
 
 ## 실행 순서
 
-각 줄 직후 종료 코드를 기록한다(Bash는 echo $?, PowerShell은 $?). 실패하면 해당 단계에서 멈춘다. 첫 줄에서 준비물·도구·스킬별 변경 계획을 확인하고 예상 밖 경로나 권한 요청이 있으면 적용하지 않는다. 두 번째 줄은 폐기 환경에서만 실행한다. 세 번째 줄은 새 터미널에서 같은 저장소로 돌아와 실행한다.
+각 줄 직후 Bash에서는 `echo $?`로 종료 코드를, PowerShell에서 .ps1을 직접 실행한 경우에는 `$?`로 성공 여부(True/False)를 기록한다. 실패하면 해당 단계에서 멈춘다. 첫 줄에서 준비물·도구·스킬별 변경 계획을 확인하고 예상 밖 경로나 권한 요청이 있으면 적용하지 않는다. 두 번째 줄은 폐기 환경에서만 실행한다. 세 번째 줄은 새 터미널에서 같은 저장소로 돌아와 실행한다.
 
 Codespaces에서는 다음을 실행한다. Claude Code 회차에는 codex를 claude로 바꾼다.
 
@@ -53,4 +53,4 @@ UTC / OS·빌드·이미지 / 셸 / 호스트 / 전체 SHA =
 
 ## CI 범위
 
-저장소 루트에서 python -B -m unittest discover -s tests -p test_bootstrap.py -v로 확인한다. Windows PowerShell과 Node가 있어야 Windows 사례가 실행된다. 명령 탐색을 대체하고 임시 홈에서 미리보기 무쓰기, 지원 종료 Node 거부, 준비물 템플릿 생성과 재적용 시 편집 보존을 확인한다. 패키지 설치와 실제 호스트 인식은 위 실환경 기록으로만 판정한다.
+저장소 루트에서 python -B -m unittest discover -s tests -p test_bootstrap.py -v로 확인한다. Windows PowerShell과 Node가 있어야 Windows 사례가 실행된다. 명령 탐색을 대체하고 임시 홈에서 미리보기 무쓰기, 지원 종료 Node 거부, 준비물 템플릿 생성, 적용 후 dry-run과 재적용 시 원본 바이트 유지, 편집 내용 보존 및 최종 파일 목록을 확인한다. WindowsBootstrapTests가 ok인지 확인하고 skipped는 통과로 집계하지 않는다. 패키지 설치와 실제 호스트 인식은 위 실환경 기록으로만 판정한다.
