@@ -106,10 +106,15 @@ foreach ($agent in @(@($Claude, 'claude', '@anthropic-ai/claude-code'), @($Codex
 }
 Add-Step 'secrets template' { Ensure-SecretsTemplate }
 Write-Host "`nVerification (current PATH):"
+$gaps = $false
 foreach ($exe in $requested) {
     $available = if ($exe -eq 'node.exe') { Test-NodeLts } else { Find-Exe $exe }
     if ($exe -eq 'node.exe' -and -not $available -and (Find-Exe node.exe)) { Write-Host '  UNSUPPORTED node.exe (or npm missing)'; $failed++ }
     elseif ($available) { Write-Host "  OK      $exe" }
-    else { Write-Host "  MISSING $exe"; if ($Apply) { $failed++ } }
+    else { $gaps = $true; Write-Host "  MISSING $exe"; if ($Apply) { $failed++ } }
+}
+if (-not $Apply) {
+    if ($gaps -or $failed) { Write-Host 'Prerequisites: incomplete' }
+    else { Write-Host 'Prerequisites: ready' }
 }
 if ($failed -gt 0) { exit 1 }
