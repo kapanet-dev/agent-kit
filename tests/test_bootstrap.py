@@ -123,11 +123,21 @@ Set-Variable -Name HOME -Value $env:FIXTURE_HOME -Force
 if (!$HOME -or $HOME -ne $env:FIXTURE_HOME) { throw 'Unsafe fixture home' }
 & './bootstrap/windows.ps1'
 if (!$?) { exit 1 }
-if (Test-Path -LiteralPath (Join-Path $HOME '.agent-secrets')) { throw 'Dry-run wrote files' }
+if (Get-ChildItem -LiteralPath $HOME -Force) { throw 'Dry-run wrote files' }
 if ($env:NODE_FIXTURE -ne '22.0.0') { exit 0 }
 & './bootstrap/windows.ps1' -PrerequisitesOnly -Apply
 $file = Join-Path $HOME '.agent-secrets\README.md'
 if (!(Get-Content -LiteralPath $file -Raw).Contains('# Local secrets')) { throw 'Missing template' }
+$original = [IO.File]::ReadAllBytes($file)
+function Assert-OriginalTemplate {
+    if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($file)) -cne [Convert]::ToBase64String($original)) {
+        throw 'Template changed'
+    }
+}
+& './bootstrap/windows.ps1' -PrerequisitesOnly
+Assert-OriginalTemplate
+& './bootstrap/windows.ps1' -PrerequisitesOnly -Apply
+Assert-OriginalTemplate
 [IO.File]::WriteAllText($file, 'fixture marker')
 & './bootstrap/windows.ps1' -PrerequisitesOnly -Apply
 exit 0
@@ -159,7 +169,11 @@ exit 0
                     if expected:
                         self.assertFalse(folder.exists())
                     else:
-                        self.assertEqual(result.stdout.count("Mode: apply"), 2)
+                        self.assertEqual(result.stdout.count("Mode: dry-run"), 2)
+                        self.assertEqual(result.stdout.count("Mode: apply"), 3)
+                        self.assertEqual(
+                            set(Path(work).rglob("*")), {folder, folder / "README.md"}
+                        )
                         self.assertEqual(
                             (folder / "README.md").read_bytes(), b"fixture marker"
                         )
