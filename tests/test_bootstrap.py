@@ -13,7 +13,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(BASH and NODE and os.name != "nt", "Requires Unix Bash and Node")
 class BootstrapTests(unittest.TestCase):
-    def run_fixture(self, major, *, apply=False, fail_uv=False):
+    def run_fixture(self, major, *, fail_uv=False, replay=False):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             bin_dir = root / "bin"
@@ -69,19 +69,46 @@ eval(globalThis.process.argv[1]);' "$2"''',
                 NVM_DIR=str(root / "isolated-nvm"),
             )
             args = [BASH, "bootstrap/unix.sh"]
-            if apply:
-                args.append("--apply")
-            result = subprocess.run(
-                args, cwd=ROOT, env=env, capture_output=True, text=True
-            )
+            folder = home / ".agent-secrets"
+            template = folder / "README.md"
+
+            def run(*options):
+                return subprocess.run(
+                    [*args, *options], cwd=ROOT, env=env, capture_output=True, text=True
+                )
+
+            result = run("--apply") if fail_uv else run()
+            if not fail_uv:
+                self.assertEqual(list(home.iterdir()), [])
+            if replay:
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("Mode: dry-run", result.stdout)
+                self.assertIn(str(folder), result.stdout)
+
+                def apply():
+                    applied = run("--apply")
+                    self.assertEqual(applied.returncode, 0, applied.stderr)
+                    self.assertIn("Mode: apply", applied.stdout)
+                    self.assertEqual(set(home.rglob("*")), {folder, template})
+                    self.assertFalse(folder.is_symlink() or template.is_symlink())
+                    return template.read_bytes()
+
+                original = apply()
+                self.assertTrue(original.startswith(b"# Local secrets"))
+                os.utime(template, (1000000000, 1000000000))
+                stamp = template.stat().st_mtime_ns
+                self.assertEqual(apply(), original)
+                self.assertEqual(template.stat().st_mtime_ns, stamp)
+                template.write_bytes(b"fixture marker")
+                self.assertEqual(apply(), b"fixture marker")
             self.assertEqual(
                 log.read_text() if log.exists() else "",
                 "uv-called\n" if fail_uv else "",
             )
-            self.assertEqual((home / ".agent-secrets" / "README.md").exists(), apply)
+            self.assertEqual(template.exists(), fail_uv or replay)
             return result
 
-    def test_lts_gate_and_isolated_template_replay(self):
+    def test_lts_gate(self):
         supported = self.run_fixture(22)
         self.assertEqual(supported.returncode, 0, supported.stderr)
         self.assertIn("OK      node", supported.stdout)
@@ -94,8 +121,14 @@ eval(globalThis.process.argv[1]);' "$2"''',
     @unittest.skipIf(
         hasattr(os, "geteuid") and os.geteuid() == 0, "Apply intentionally refuses root"
     )
+    def test_isolated_template_replay(self):
+        self.run_fixture(24, replay=True)
+
+    @unittest.skipIf(
+        hasattr(os, "geteuid") and os.geteuid() == 0, "Apply intentionally refuses root"
+    )
     def test_failed_installer_is_nonzero(self):
-        result = self.run_fixture(24, apply=True, fail_uv=True)
+        result = self.run_fixture(24, fail_uv=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Step failed: run", result.stderr)
 
@@ -128,8 +161,11 @@ if ($env:NODE_FIXTURE -ne '22.0.0') { exit 0 }
 & './bootstrap/windows.ps1' -PrerequisitesOnly -Apply
 $file = Join-Path $HOME '.agent-secrets\README.md'
 if (!(Get-Content -LiteralPath $file -Raw).Contains('# Local secrets')) { throw 'Missing template' }
+[IO.File]::SetLastWriteTimeUtc($file, [datetime]::new(2001, 1, 1, 0, 0, 0, [DateTimeKind]::Utc))
+$stamp = [IO.File]::GetLastWriteTimeUtc($file)
 $original = [IO.File]::ReadAllBytes($file)
 function Assert-OriginalTemplate {
+    if ([IO.File]::GetLastWriteTimeUtc($file) -ne $stamp) { throw 'Template rewritten' }
     if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($file)) -cne [Convert]::ToBase64String($original)) {
         throw 'Template changed'
     }
