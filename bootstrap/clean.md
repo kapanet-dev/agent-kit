@@ -30,8 +30,8 @@ Windows에서는 다음을 실행한다. Codex 회차에는 claude를 codex로 �
 .\kit.ps1 -Agent claude -Tool ccusage,repomix
 ~~~
 
-1. 첫 적용 후 [검증 예시](../README.md#5-검증)에 따라 선택한 CLI와 repomix의 버전, 설치된 스킬 파일을 확인한다. 설치 직후와 재실행 후의 버전, 스킬 파일 목록과 SHA-256을 비교한다(sha256sum 또는 Get-FileHash).
-2. 세 번째 줄의 계획을 검토하고 안전하면 두 번째 줄을 반복한다. 반복 출력과 실제 쓰기를 구분한다. 예상 밖 재설치, 충돌, 내용 변경은 실패로 기록한다.
+1. 첫 적용 후 [빠른 시작의 검증 예시](../README.md#5-검증)를 참고해 셸에 맞게 `PATH`를 설정한다. 부트스트랩이 호스트 CLI를 새로 설치하면 Windows에서는 `$HOME\.local\agent-cli`, Codespaces에서는 `$HOME/.local/bin`에 실행 명령이 놓인다. 기존 설치를 재사용할 수 있으므로 `Get-Command` 또는 `command -v`로 실제 CLI 위치를 확인한다. Repomix가 검색되지 않으면 `npm prefix -g`로 현재 전역 설치 경로를 확인한다. 실행 명령은 Windows에서 해당 경로에, Bash에서는 그 아래 `bin`에 놓인다. 해당 회차에서 선택한 `codex --version` 또는 `claude --version`과 `repomix --version`을 실행한다. 설치된 스킬은 [호스트별 설치 경로](../install/README.md)에서 확인한다. Codex는 `~/.agents/skills`, Claude Code는 `CLAUDE_CONFIG_DIR` 아래의 `skills` 폴더(미설정 시 `~/.claude/skills`)를 확인한다. 설치 직후의 버전과 스킬 파일 목록 및 SHA-256을 기록한다(`sha256sum` 또는 `Get-FileHash`).
+2. 세 번째 줄의 계획을 검토하고 안전하면 두 번째 줄을 반복한다. 재실행 후의 버전과 스킬 파일 목록 및 SHA-256을 첫 적용 직후의 기록과 비교한다. 반복 출력과 실제 쓰기를 구분한다. 예상 밖 재설치, 충돌, 내용 변경은 실패로 기록한다.
 3. 새 호스트 세션의 스킬 목록이나 자동 완성에서 Codex는 $pr-review-loop, Claude Code는 /pr-review-loop를 확인한다. 실행하거나 PR을 게시할 필요는 없다. 인증이 필요하면 미확인으로 남긴다.
 4. 모든 단계 성공과 추가 변경 없음, 호스트 인식을 확인한 회차만 통과다. 차단된 회차는 원인과 재개 조건을 적고 환경을 폐기한다.
 
