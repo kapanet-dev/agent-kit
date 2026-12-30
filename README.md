@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Agent Kit — 0단계 = 에이전트 도구 설정
 
-**English:** Set up agent tools and reusable skills on a new computer. Preview first; apply only the tools you select.
+> **비공식 프로젝트입니다.** 한국산업인력공단(Q-Net), 국토교통부, 한국감정평가사협회와 무관하며, 이들 기관의 승인·후원을 받지 않았습니다. 공식 정답·법령 해석·감정평가 결과를 보증하지 않으니 중요한 판단은 원문과 공식 자료로 확인하세요.
+>
+> *Unofficial project — not affiliated with or endorsed by HRDK (Q-Net), the Ministry of Land, Infrastructure and Transport (MOLIT), or the Korea Association of Property Appraisers.*
 
 [![visitors](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-kit/traffic/.traffic/badge-views.json)](https://github.com/kapanet-dev/agent-kit)
 [![clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/kapanet-dev/agent-kit/traffic/.traffic/badge-clones.json)](https://github.com/kapanet-dev/agent-kit)
@@ -171,6 +173,6 @@ Claude Code와 Codex만 지원·검증합니다. 다른 호스트도 도구나 �
 
 [도구 목록](tools/README.md) · [스킬 설치 위치](install/README.md) · [기여 안내](CONTRIBUTING.md) · [보안 신고](SECURITY.md) · [AGPL-3.0-only](LICENSE)
 
-> **비공식 프로젝트입니다.** 한국산업인력공단(Q-Net), 국토교통부, 한국감정평가사협회와 무관하며, 이들 기관의 승인·후원을 받지 않았습니다.
->
-> *Unofficial project — not affiliated with or endorsed by HRDK (Q-Net), the Ministry of Land, Infrastructure and Transport (MOLIT), or the Korea Association of Property Appraisers.*
+## English summary
+
+Set up agent tools and reusable skills on a new computer. Preview first and apply only the tools you select.
